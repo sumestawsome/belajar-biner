@@ -11,6 +11,7 @@ import {
   ToggleRight,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
   BinaryDigit,
@@ -106,6 +107,7 @@ function AnimatedEquationCard({ eq, index }) {
           schedule(1500, () => {
             // d. Kedua wadah kiri mengecil & menghilang (0.4s)
             setPhase('packing');
+            soundManager.playSfx('swish-kemas');
             schedule(400, () => {
               // Wadah hasil di kanan muncul membal (0 -> 1.15 -> 1)
               setPhase('packed');
@@ -262,17 +264,18 @@ export default function RulesIntroPage() {
   const [demoOn, setDemoOn] = useState(true);
 
   const goToStep = (nextStep) => {
+    soundManager.playSfx('click-start');
     setSubStep(nextStep);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-16">
       {/* Header Top Bar: Kembali ke Beranda + Progres Sub-Langkah */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <Link to="/">
+            <Link to="/" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Beranda
               </Button>
@@ -450,7 +453,10 @@ export default function RulesIntroPage() {
                 variant="outline"
                 size="sm"
                 id="toggle-demo-btn"
-                onClick={() => setDemoOn((v) => !v)}
+                onClick={() => {
+                  soundManager.playSfx('switch-toggle');
+                  setDemoOn((v) => !v);
+                }}
                 leftIcon={
                   demoOn ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />
                 }
@@ -472,7 +478,10 @@ export default function RulesIntroPage() {
                     value={1}
                     state="on"
                     size="lg"
-                    onClick={() => setDemoOn(true)}
+                    onClick={() => {
+                      soundManager.playSfx('switch-toggle');
+                      setDemoOn(true);
+                    }}
                     aria-label="Contoh bit 1 menyala"
                   />
                   <div className="space-y-1.5 min-w-0">
@@ -504,7 +513,10 @@ export default function RulesIntroPage() {
                     value={0}
                     state="off"
                     size="lg"
-                    onClick={() => setDemoOn(false)}
+                    onClick={() => {
+                      soundManager.playSfx('switch-toggle');
+                      setDemoOn(false);
+                    }}
                     aria-label="Contoh bit 0 padam"
                   />
                   <div className="space-y-1.5 min-w-0">
@@ -553,6 +565,7 @@ export default function RulesIntroPage() {
               if (subStep < 3) {
                 goToStep(subStep + 1);
               } else {
+                soundManager.playSfx('click-start');
                 navigate('/simulasi');
               }
             }}

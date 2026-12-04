@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
   Button,
@@ -27,10 +28,12 @@ export default function SandboxPage() {
   const [bits, setBits] = useState(INITIAL_BITS);
 
   const handleToggleBit = (index) => {
+    soundManager.playSfx('switch-toggle');
     setBits((prev) => prev.map((bit, idx) => (idx === index ? (bit ? 0 : 1) : bit)));
   };
 
   const handleReset = () => {
+    soundManager.playSfx('click-start');
     setBits(INITIAL_BITS);
   };
 
@@ -38,12 +41,12 @@ export default function SandboxPage() {
   const binaryCode = bits.join('');
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-14">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <Link to="/simulasi">
+            <Link to="/simulasi" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Simulasi Bertahap
               </Button>
@@ -134,7 +137,10 @@ export default function SandboxPage() {
             size="lg"
             id="sandbox-quiz-btn"
             rightIcon={<ArrowRight className="w-5 h-5" />}
-            onClick={() => navigate('/kuis')}
+            onClick={() => {
+              soundManager.playSfx('click-start');
+              navigate('/kuis');
+            }}
             className="w-full sm:w-auto"
           >
             Mulai Tantangan Kuis

@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
   BinaryDigit,
@@ -142,12 +143,14 @@ export default function QuizPage() {
 
   const handleToggleBit = (index) => {
     if (checkedResult) return;
+    soundManager.playSfx('switch-toggle');
     setSelectedBits((prev) => prev.map((bit, idx) => (idx === index ? (bit ? 0 : 1) : bit)));
   };
 
   const handleCheckAnswer = () => {
     if (!canCheck) return;
     const evaluation = evaluateAnswer(currentQuestion, selectedBits, selectedOption);
+    soundManager.playSfx(evaluation.isCorrect ? 'answer-correct' : 'answer-wrong');
     setCheckedResult(evaluation);
     setHistory((prev) => [
       ...prev,
@@ -160,7 +163,9 @@ export default function QuizPage() {
   };
 
   const handleAdvance = () => {
+    soundManager.playSfx('click-start');
     if (isLastQuestion) {
+      soundManager.playSfx(correctCount >= 4 ? 'mission-win' : 'mission-retry');
       setIsCompleted(true);
       return;
     }
@@ -171,6 +176,7 @@ export default function QuizPage() {
   };
 
   const handleReplay = () => {
+    soundManager.playSfx('click-start');
     setQuestionIndex(0);
     setSelectedBits(INITIAL_BITS);
     setSelectedOption(null);
@@ -180,12 +186,12 @@ export default function QuizPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-14">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <Link to="/sandbox">
+            <Link to="/sandbox" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Ruang Bebas
               </Button>
@@ -351,7 +357,10 @@ export default function QuizPage() {
                               disabled={Boolean(checkedResult)}
                               aria-pressed={isSelected}
                               data-testid={`quiz-option-${opt}`}
-                              onClick={() => setSelectedOption(opt)}
+                              onClick={() => {
+                                soundManager.playSfx('switch-toggle');
+                                setSelectedOption(opt);
+                              }}
                               className="w-full"
                             >
                               {opt}
@@ -480,7 +489,10 @@ export default function QuizPage() {
                       size="lg"
                       id="quiz-finish-btn"
                       leftIcon={<Home className="w-4 h-4" />}
-                      onClick={() => navigate('/')}
+                      onClick={() => {
+                        soundManager.playSfx('click-start');
+                        navigate('/');
+                      }}
                       className="sm:flex-1"
                     >
                       Selesai

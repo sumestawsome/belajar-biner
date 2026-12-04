@@ -9,6 +9,7 @@ import {
   StepForward,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
   BinaryDigit,
@@ -155,7 +156,15 @@ export default function SimulationPage() {
     return () => clearTimeout(timerId);
   }, [isAutoPlaying, isFinished, stepIndex, speedKey, steps.length, replayNonce]);
 
+  // Putar swish-kemas setiap memasuki tahap pengemasan atau penggabungan wadah
+  useEffect(() => {
+    if (currentStep.id.startsWith('pack-') || currentStep.id.startsWith('merge-')) {
+      soundManager.playSfx('swish-kemas');
+    }
+  }, [currentStep.id, replayNonce]);
+
   const handleSelectNumber = (num) => {
+    soundManager.playSfx('click-start');
     setSelectedNumber(num);
     setStepIndex(0);
     setIsAutoPlaying(true);
@@ -163,12 +172,14 @@ export default function SimulationPage() {
   };
 
   const handleReplay = () => {
+    soundManager.playSfx('click-start');
     setStepIndex(0);
     setIsAutoPlaying(true);
     setReplayNonce((n) => n + 1);
   };
 
   const handleNextStepManual = () => {
+    soundManager.playSfx('click-start');
     setIsAutoPlaying(false);
     setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
   };
@@ -177,12 +188,12 @@ export default function SimulationPage() {
   const binaryCode = displayedBits.join('');
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-14">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <Link to="/aturan">
+            <Link to="/aturan" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Aturan Wadah
               </Button>
@@ -484,7 +495,10 @@ export default function SimulationPage() {
             size="lg"
             id="sim-finish-btn"
             rightIcon={<ArrowRight className="w-5 h-5" />}
-            onClick={() => navigate('/sandbox')}
+            onClick={() => {
+              soundManager.playSfx('click-start');
+              navigate('/sandbox');
+            }}
           >
             Selanjutnya
           </Button>

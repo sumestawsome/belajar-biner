@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, ContainerCard } from '@/components/ui';
+import { soundManager } from '@/utils/soundManager';
 import skyImg from '../../assets/Underwater Flower Light Rays.png';
 import hillImg from '../../assets/Pineapple House on a Grassy Hill.png';
 import coralImg from '../../assets/Vibrant Underwater Coral Border.png';
@@ -303,7 +304,16 @@ export default function LandingPage() {
     };
   }, []);
 
+  // Aktifkan ambient gelembung beranda setelah preloading gambar & font selesai
+  useEffect(() => {
+    if (bgActive) {
+      soundManager.enterLandingMode();
+    }
+  }, [bgActive]);
+
   const handleStartClick = () => {
+    soundManager.playSfx('click-start');
+    soundManager.enterGameMode();
     navigate('/aturan');
   };
 
