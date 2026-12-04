@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Palette, Play } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Play } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Badge, Button, ContainerCard } from '@/components/ui';
 import skyImg from '../../assets/Underwater Flower Light Rays.png';
 import hillImg from '../../assets/Pineapple House on a Grassy Hill.png';
@@ -322,25 +322,6 @@ export default function LandingPage() {
       data-stage={phase}
       data-ready={isReady ? 'true' : 'false'}
     >
-      {/* Tombol navigasi sementara menuju katalog Design System */}
-      <motion.div
-        className="fixed top-3 right-3 sm:top-4 sm:right-4 z-30"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: goalActive ? 1 : 0, y: goalActive ? 0 : -10 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        style={{ pointerEvents: goalActive ? 'auto' : 'none' }}
-      >
-        <Link to="/design-system">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<Palette className="w-4 h-4" />}
-          >
-            Design System
-          </Button>
-        </Link>
-      </motion.div>
-
       {/* Indikator Loading di tengah layar saat preload */}
       <AnimatePresence>
         {phase === 'loading' ? (

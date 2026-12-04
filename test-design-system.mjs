@@ -134,10 +134,10 @@ try {
   console.log('\n=== VERIFIKASI BERANDA (/) ===');
   console.table(landingResults);
 
-  // 2. Navigasi ke /design-system lewat tombol sementara dan cek desktop + mobile
+  // 2. Pastikan tombol Design System tidak tampil di Beranda, lalu buka /design-system langsung
+  const dsLinkOnLandingCount = await page.getByRole('link', { name: /Design System/i }).count();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: /Design System/i }).click();
-  await page.waitForURL('**/design-system');
+  await page.goto(`${baseUrl}design-system`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(250);
   await page.screenshot({ path: path.join(outDir, 'design-system-rev-desktop.png'), fullPage: true });
@@ -190,9 +190,10 @@ try {
   });
 
   console.log('\n=== VERIFIKASI DESIGN SYSTEM (/design-system) ===');
-  console.log({ ...dsCheck, ...dsMobileCheck, errorsCount: errors.length });
+  console.log({ dsLinkOnLandingCount, ...dsCheck, ...dsMobileCheck, errorsCount: errors.length });
 
   const anyFail =
+    dsLinkOnLandingCount !== 0 ||
     !choreoCheck?.titleNearScreenCenter ||
     Number(choreoCheck?.cardsOpacityDuringTyping) > 0.05 ||
     landingResults.some((r) => r.status !== 'PASS') ||

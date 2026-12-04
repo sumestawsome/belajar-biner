@@ -24,7 +24,6 @@ const inspectCanvasAndLayers = async (page) => {
     const bubblesPointer = canvasStyle.pointerEvents;
     const coralZ = Number(getComputedStyle(document.querySelector('.layer-coral')).zIndex);
     const contentZ = Number(getComputedStyle(document.querySelector('.page-content')).zIndex);
-    const navWrapZ = Number(getComputedStyle(document.querySelector('.landing-root > div.fixed')).zIndex);
 
     const startRect = document.querySelector('#start-btn').getBoundingClientRect();
     const hitStart = document.elementFromPoint(
@@ -61,7 +60,7 @@ const inspectCanvasAndLayers = async (page) => {
     }
 
     return {
-      layers: { skyZ, hillZ, bubblesZ, coralZ, contentZ, navWrapZ, bubblesPointer },
+      layers: { skyZ, hillZ, bubblesZ, coralZ, contentZ, bubblesPointer },
       startButtonOnTop: Boolean(hitStart && hitStart.closest('#start-btn')),
       canvasSize: { w, h, halfH },
       topNonZero,
@@ -116,7 +115,6 @@ try {
     snap0.layers.hillZ < snap0.layers.bubblesZ &&
     snap0.layers.bubblesZ < snap0.layers.coralZ &&
     snap0.layers.coralZ < snap0.layers.contentZ &&
-    snap0.layers.contentZ < snap0.layers.navWrapZ &&
     snap0.layers.bubblesPointer === 'none';
 
   const topHalfClearDesktop = snap0.topNonZero === 0 && snap1.topNonZero === 0;
