@@ -1,0 +1,448 @@
+.landing-root {
+  --accent-yellow: #FFD400;
+  --border-brown: #9A4D00;
+  --ink-dark: #2B1400;
+  --card-bg: #FFFFFF;
+
+  --px: 0;
+  --py: 0;
+
+  --sky-pos-x: 50%;
+  --sky-pos-y: 50%;
+
+  --hill-height: 104vh;
+  --hill-height: 104dvh;
+  --hill-width: 104vw;
+  --hill-left: 50%;
+  --hill-right: auto;
+  --hill-bottom: -2vh;
+  --hill-bottom: -2dvh;
+  --hill-shift-x: -50%;
+  --hill-pos-x: center;
+
+  --coral-width: 102vw;
+  --coral-height: auto;
+  --coral-left: -1vw;
+  --coral-bottom: -1vh;
+
+  --card-w: clamp(104px, min(11.8vw, 19.5vh), 206px);
+  --card-w: clamp(104px, min(11.8vw, 19.5dvh), 206px);
+  --cards-gap: clamp(12px, min(1.8vw, 2.4vh), 30px);
+  --cards-gap: clamp(12px, min(1.8vw, 2.4dvh), 30px);
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background-color: #0095D9;
+  color: var(--ink-dark);
+}
+
+.landing-root .bg-layer {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.landing-root .layer-sky {
+  z-index: 1;
+  inset: -1.5%;
+  width: 103%;
+  height: 103%;
+  transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 5px), 0);
+}
+
+.landing-root .layer-sky img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--sky-pos-x) var(--sky-pos-y);
+  display: block;
+}
+
+.landing-root .layer-hill {
+  z-index: 2;
+  width: var(--hill-width);
+  min-width: 103vw;
+  height: var(--hill-height);
+  left: var(--hill-left);
+  right: var(--hill-right);
+  bottom: var(--hill-bottom);
+  transform: translate3d(calc(var(--hill-shift-x) + var(--px) * 14px), calc(var(--py) * 10px), 0);
+}
+
+.landing-root .layer-hill img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--hill-pos-x) bottom;
+  display: block;
+}
+
+.landing-root #bubbles-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.landing-root .layer-coral {
+  z-index: 4;
+  width: var(--coral-width);
+  height: var(--coral-height);
+  left: var(--coral-left);
+  bottom: var(--coral-bottom);
+  transform: translate3d(calc(var(--px) * 24px), calc(var(--py) * 14px), 0);
+}
+
+.landing-root .layer-coral img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.landing-root .page-content {
+  position: relative;
+  z-index: 5;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3.2dvh, 52px) 24px clamp(18px, 4dvh, 48px);
+  gap: clamp(10px, 2dvh, 26px);
+}
+
+/* Judul utama memakai Dela Gothic */
+.landing-root .hero-title {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-align: center;
+  font-size: clamp(1.5rem, min(3.75vw, 5.5dvh), 4rem);
+  line-height: 1.14;
+  letter-spacing: 0.01em;
+  color: var(--accent-yellow);
+  -webkit-text-stroke: clamp(3px, 0.45dvh, 6px) var(--border-brown);
+  paint-order: stroke fill;
+  text-shadow:
+    0 clamp(3px, 0.45dvh, 5px) 0 var(--border-brown),
+    clamp(2px, 0.25dvh, 3px) clamp(3px, 0.45dvh, 5px) 0 var(--border-brown),
+    -2px 2px 0 var(--border-brown);
+}
+
+.landing-root .hero-title-reserve {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.landing-root .hero-title-reserve > span {
+  display: block;
+}
+
+.landing-root .hero-title-typed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.landing-root .hero-title-line {
+  display: block;
+  min-height: 1.14em;
+}
+
+.landing-root .hero-caret {
+  display: inline-block;
+  width: 0.1em;
+  height: 0.88em;
+  margin-left: 0.08em;
+  vertical-align: -0.06em;
+  border-radius: 9999px;
+  background-color: #FFFBEB;
+  border: 2px solid var(--border-brown);
+  box-shadow: 0 2px 0 var(--border-brown);
+  -webkit-text-stroke: 0;
+}
+
+.landing-root .cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, var(--card-w));
+  gap: var(--cards-gap);
+  width: auto;
+  max-width: 100%;
+  align-items: stretch;
+  justify-items: center;
+}
+
+.landing-root .goal-wrapper {
+  position: relative;
+  width: min(84vw, 84dvh, 840px);
+  margin-top: clamp(10px, 1.8dvh, 18px);
+}
+
+.landing-root .goal-pill-slot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  z-index: 2;
+}
+
+.landing-root .goal-badge {
+  background-color: #FACC15;
+  color: #422006;
+  border-color: #B45309;
+  box-shadow: 0 3px 0 #B45309;
+  font-size: clamp(0.8rem, min(1.3vw, 2dvh), 1.15rem);
+  padding: clamp(5px, 0.8dvh, 8px) clamp(16px, 2.2vw, 28px);
+  white-space: nowrap;
+}
+
+.landing-root .goal-card {
+  background-color: var(--card-bg);
+  border: clamp(3px, 0.4dvh, 4px) solid var(--border-brown);
+  border-radius: clamp(18px, 2.6dvh, 26px);
+  box-shadow: 0 clamp(4px, 0.65dvh, 7px) 0 var(--border-brown);
+  padding: clamp(18px, 3dvh, 36px) clamp(18px, 3vw, 48px) clamp(12px, 2dvh, 26px);
+  text-align: center;
+}
+
+.landing-root .goal-card p {
+  font-family: var(--font-sans);
+  font-size: clamp(0.86rem, min(1.45vw, 2.2dvh), 1.45rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-dark);
+}
+
+/* Tombol Mulai Sekarang memakai komponen Button (Dela Gothic) */
+.landing-root .landing-cta-btn {
+  height: auto;
+  font-size: clamp(1.02rem, min(1.85vw, 2.9dvh), 1.85rem);
+  padding: clamp(10px, 1.5dvh, 18px) clamp(26px, min(4.2vw, 6.5dvh), 64px);
+  border-radius: clamp(16px, 2.3dvh, 24px);
+  border-width: clamp(2.5px, 0.4dvh, 3.5px);
+  box-shadow: 0 clamp(5px, 0.75dvh, 7px) 0 #B45309;
+  margin-top: clamp(2px, 0.6dvh, 8px);
+}
+
+.landing-root .status-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 20;
+  background-color: var(--card-bg);
+  color: var(--ink-dark);
+  border: 3px solid var(--border-brown);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--border-brown);
+  padding: 10px 20px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.landing-root .status-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 920px) {
+  .landing-root {
+    --coral-bottom: -5.5dvh;
+  }
+}
+
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 760px) {
+  .landing-root {
+    --coral-bottom: -8.5dvh;
+  }
+}
+
+@media (max-width: 1200px) and (min-width: 601px) and (orientation: landscape) {
+  .landing-root {
+    --hill-height: 104dvh;
+    --hill-width: 104vw;
+    --hill-left: 50%;
+    --hill-right: auto;
+    --hill-bottom: -2dvh;
+    --hill-shift-x: -50%;
+    --hill-pos-x: 84%;
+    --coral-width: 112vw;
+    --coral-left: -2vw;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 601px) and (orientation: portrait) {
+  .landing-root {
+    --sky-pos-x: 52%;
+    --hill-height: 81dvh;
+    --hill-width: calc(var(--hill-height) * 1.7768);
+    --hill-left: auto;
+    --hill-right: -215px;
+    --hill-bottom: -24px;
+    --hill-shift-x: 0px;
+    --hill-pos-x: center;
+    --coral-width: 155vw;
+    --coral-height: auto;
+    --coral-left: -4vw;
+    --coral-bottom: -36px;
+    --card-w: clamp(112px, min(19.5vw, 17dvh), 160px);
+    --cards-gap: clamp(12px, 2.2vw, 20px);
+  }
+
+  .landing-root .page-content {
+    justify-content: flex-start;
+    padding-top: clamp(56px, 13.5dvh, 160px);
+    gap: clamp(22px, 3.6dvh, 42px);
+  }
+
+  .landing-root .hero-title {
+    font-size: clamp(2.1rem, min(6.6vw, 5.2dvh), 3.6rem);
+    -webkit-text-stroke: 4px var(--border-brown);
+  }
+
+  .landing-root .goal-wrapper {
+    width: min(86vw, 626px);
+    margin-top: clamp(22px, 3.6dvh, 42px);
+  }
+
+  .landing-root .goal-card {
+    padding: clamp(26px, 3.4dvh, 40px) 32px clamp(20px, 2.7dvh, 32px);
+  }
+
+  .landing-root .goal-card p {
+    font-size: clamp(1.05rem, min(2.4vw, 2.1dvh), 1.38rem);
+    line-height: 1.45;
+  }
+
+  .landing-root .landing-cta-btn {
+    width: min(86vw, 540px);
+    font-size: clamp(1.35rem, min(3.4vw, 2.8dvh), 1.95rem);
+    padding: clamp(14px, 1.8dvh, 20px) 36px;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-root {
+    --sky-pos-x: 52%;
+    --hill-height: 67dvh;
+    --hill-width: calc(var(--hill-height) * 1.7768);
+    --hill-left: auto;
+    --hill-right: calc(-0.145 * var(--hill-width));
+    --hill-bottom: -14px;
+    --hill-shift-x: 0px;
+    --hill-pos-x: center;
+    --coral-width: 222vw;
+    --coral-height: auto;
+    --coral-left: -3vw;
+    --coral-bottom: clamp(-32px, -3.5dvh, -18px);
+    --card-w: clamp(92px, min(35vw, 17dvh), 138px);
+    --cards-gap: clamp(8px, 1.3dvh, 12px) clamp(10px, 3.6vw, 16px);
+  }
+
+  .landing-root .page-content {
+    justify-content: center;
+    padding: clamp(46px, 7.2dvh, 64px) 16px clamp(18px, 4.2dvh, 44px);
+    gap: clamp(8px, 1.6dvh, 16px);
+  }
+
+  .landing-root .hero-title {
+    font-size: clamp(1.3rem, min(7.2vw, 4.1dvh), 2.1rem);
+    -webkit-text-stroke: 3.5px var(--border-brown);
+    text-shadow:
+      0 3px 0 var(--border-brown),
+      2px 3px 0 var(--border-brown);
+  }
+
+  .landing-root .cards-grid {
+    grid-template-columns: repeat(2, var(--card-w));
+    gap: var(--cards-gap);
+  }
+
+  .landing-root .goal-wrapper {
+    width: min(88vw, 330px);
+    margin-top: clamp(10px, 1.6dvh, 16px);
+  }
+
+  .landing-root .goal-badge {
+    font-size: clamp(0.76rem, min(3.4vw, 1.8dvh), 0.95rem);
+    padding: clamp(4px, 0.7dvh, 6px) 18px;
+  }
+
+  .landing-root .goal-card {
+    border-width: 3px;
+    border-radius: 20px;
+    box-shadow: 0 5px 0 var(--border-brown);
+    padding: clamp(18px, 2.6dvh, 24px) 14px clamp(10px, 1.6dvh, 16px);
+  }
+
+  .landing-root .goal-card p {
+    font-size: clamp(0.8rem, min(3.5vw, 1.9dvh), 0.95rem);
+    line-height: 1.38;
+  }
+
+  .landing-root .landing-cta-btn {
+    width: min(88vw, 312px);
+    font-size: clamp(1rem, min(4.8vw, 2.5dvh), 1.32rem);
+    padding: clamp(10px, 1.4dvh, 14px) 20px;
+    border-width: 3px;
+    border-radius: 18px;
+    margin-top: 2px;
+  }
+}
+
+@media (max-height: 499px) {
+  .landing-root .page-content {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+@keyframes float-sky {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-6px, 5px, 0); }
+}
+
+@keyframes float-hill {
+  0%, 100% { transform: translate3d(var(--hill-shift-x), 0, 0); }
+  50% { transform: translate3d(calc(var(--hill-shift-x) + 6px), -6px, 0); }
+}
+
+@keyframes float-coral {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-8px, -4px, 0); }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .landing-root .layer-sky { animation: float-sky 9s ease-in-out infinite; }
+  .landing-root .layer-hill { animation: float-hill 7.5s ease-in-out infinite; }
+  .landing-root .layer-coral { animation: float-coral 6.5s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-root .layer-sky,
+  .landing-root .layer-coral {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .landing-root .layer-hill {
+    animation: none !important;
+    transform: translate3d(var(--hill-shift-x), 0, 0) !important;
+  }
+}

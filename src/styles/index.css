@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Dela Gothic";
+  src: url("/fonts/DelaGothicOne-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Tipografi */
+  --font-display: "Dela Gothic", "Nunito", sans-serif;
+  --font-sans: "Nunito", "Plus Jakarta Sans", "Arial Rounded MT Bold", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Background & Surface */
+  --color-canvas: #F8FAFC;
+  --color-canvas-subtle: #F1F5F9;
+  --color-surface: #FFFFFF;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+
+  /* Primary (Oranye Cerah + Stroke/Shadow 3D Oranye Gelap) */
+  --color-primary: #FF8F00;
+  --color-primary-vivid: #F97316;
+  --color-primary-hover: #FB923C;
+  --color-primary-shadow: #B45309;
+  --color-primary-soft: #FFF7ED;
+
+  /* Semantic Colors */
+  --color-success: #22C55E;
+  --color-success-shadow: #15803D;
+  --color-success-soft: #DCFCE7;
+
+  --color-danger: #EF4444;
+  --color-danger-shadow: #B91C1C;
+  --color-danger-soft: #FEE2E2;
+
+  --color-gold: #FACC15;
+  --color-gold-shadow: #CA8A04;
+  --color-gold-soft: #FEF9C3;
+
+  --color-off: #94A3B8;
+  --color-off-shadow: #64748B;
+  --color-off-soft: #F1F5F9;
+}
+
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-canvas-subtle: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --color-primary: #FF8F00;
+  --color-primary-vivid: #F97316;
+  --color-primary-shadow: #B45309;
+  --color-success: #22C55E;
+  --color-success-shadow: #15803D;
+  --color-danger: #EF4444;
+  --color-danger-shadow: #B91C1C;
+  --color-gold: #FACC15;
+  --color-off: #94A3B8;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: #0F172A;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Utilitas kartu taktil rounded neo-brutalism ala Duolingo */
+.tactile-surface {
+  background-color: #FFFFFF;
+  border: 2px solid #CBD5E1;
+  border-radius: 1rem;
+  box-shadow: 0 4px 0 #CBD5E1;
+}
+
+.tactile-surface-primary {
+  background-color: #FFFFFF;
+  border: 3px solid #B45309;
+  border-radius: 1.25rem;
+  box-shadow: 0 5px 0 #B45309;
+}
