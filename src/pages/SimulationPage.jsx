@@ -5,10 +5,13 @@ import {
   ArrowRight,
   Gauge,
   Layers,
+  Pause,
+  Play,
   RotateCcw,
   StepForward,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import AudioControlButton from '@/components/AudioControlButton';
 import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
@@ -184,6 +187,17 @@ export default function SimulationPage() {
     setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
+  const handleToggleAutoPlay = () => {
+    soundManager.playSfx('click-start');
+    if (isFinished) {
+      setStepIndex(0);
+      setIsAutoPlaying(true);
+      setReplayNonce((n) => n + 1);
+      return;
+    }
+    setIsAutoPlaying((prev) => !prev);
+  };
+
   const displayedBits = currentStep.binaryDone ? currentStep.finalBits : [0, 0, 0, 0];
   const binaryCode = displayedBits.join('');
 
@@ -191,8 +205,8 @@ export default function SimulationPage() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <Link to="/aturan" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Aturan Wadah
@@ -203,14 +217,17 @@ export default function SimulationPage() {
             </Badge>
           </div>
 
-          <div className="w-full sm:w-80">
-            <ProgressBar
-              value={2}
-              max={4}
-              label="Tahap 2/4 - Simulasi Kemas Bertahap"
-              showRatio
-              size="md"
-            />
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex-1 sm:w-72">
+              <ProgressBar
+                value={2}
+                max={4}
+                label="Tahap 2/4 - Simulasi Kemas Bertahap"
+                showRatio
+                size="md"
+              />
+            </div>
+            <AudioControlButton inline />
           </div>
         </div>
       </header>
@@ -282,7 +299,7 @@ export default function SimulationPage() {
               </p>
             </div>
             <Badge variant="neutral" size="sm" className="font-mono">
-              Target: {selectedNumber} jambu
+              Target: {selectedNumber} biji jambu
             </Badge>
           </div>
 
@@ -322,7 +339,7 @@ export default function SimulationPage() {
                     ))}
                   </AnimatePresence>
                   {currentStep.seeds.length === 0 && (
-                    <p className="text-xs font-bold text-slate-400">
+                    <p className="text-xs font-bold text-slate-500">
                       Semua biji di meja panen sudah dikemas!
                     </p>
                   )}
@@ -333,12 +350,13 @@ export default function SimulationPage() {
             {/* Zona Tengah / Kanan: Area Hasil Kemasan */}
             <Card className="bg-white">
               <CardBody className="p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Text variant="label" className="text-[#B45309]">
                     Zona 2 • Area Hasil Kemasan
                   </Text>
                   <Badge variant="primary" size="sm" className="font-mono">
-                    {currentStep.boxes.length}B • {currentStep.bags.length}K • {currentStep.plastics.length}P
+                    {currentStep.boxes.length} Boks • {currentStep.bags.length} Kantong •{' '}
+                    {currentStep.plastics.length} Plastik
                   </Badge>
                 </div>
 
@@ -358,7 +376,7 @@ export default function SimulationPage() {
                         className="flex flex-col items-center gap-1 bg-white border-2 border-[#B45309] rounded-2xl px-2.5 py-1.5 shadow-[0_3px_0_#B45309]"
                       >
                         <ContainerIllustration bitValue={8} size="xs" isOn />
-                        <span className="text-[11px] font-black text-[#B45309]">1 Boks (8)</span>
+                        <span className="text-xs font-black text-[#B45309]">1 Boks (8)</span>
                       </motion.div>
                     ))}
 
@@ -373,7 +391,7 @@ export default function SimulationPage() {
                         className="flex flex-col items-center gap-1 bg-white border-2 border-[#B45309] rounded-2xl px-2.5 py-1.5 shadow-[0_3px_0_#B45309]"
                       >
                         <ContainerIllustration bitValue={4} size="xs" isOn />
-                        <span className="text-[11px] font-black text-[#B45309]">1 Kantong (4)</span>
+                        <span className="text-xs font-black text-[#B45309]">1 Kantong (4)</span>
                       </motion.div>
                     ))}
 
@@ -388,7 +406,7 @@ export default function SimulationPage() {
                         className="flex flex-col items-center gap-1 bg-white border-2 border-[#38BDF8] rounded-2xl px-2.5 py-1.5 shadow-[0_3px_0_#0284C7]"
                       >
                         <ContainerIllustration bitValue={2} size="xs" isOn />
-                        <span className="text-[11px] font-black text-sky-700">1 Plastik (2)</span>
+                        <span className="text-xs font-black text-sky-700">1 Plastik (2)</span>
                       </motion.div>
                     ))}
 
@@ -396,7 +414,7 @@ export default function SimulationPage() {
                   {currentStep.boxes.length === 0 &&
                     currentStep.bags.length === 0 &&
                     currentStep.plastics.length === 0 && (
-                      <p className="text-xs font-bold text-slate-400">
+                      <p className="text-xs font-bold text-slate-500">
                         Wadah hasil kemasan akan muncul di sini...
                       </p>
                     )}
@@ -468,7 +486,18 @@ export default function SimulationPage() {
 
         {/* 3. Bar Tombol Kontrol Bawah */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="md"
+              id="toggle-autoplay-btn"
+              disabled={isFinished}
+              leftIcon={isAutoPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              onClick={handleToggleAutoPlay}
+              aria-pressed={!isAutoPlaying}
+            >
+              {isAutoPlaying ? 'Jeda' : 'Lanjut'}
+            </Button>
             <Button
               variant="outline"
               size="md"

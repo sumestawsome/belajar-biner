@@ -80,17 +80,12 @@ try {
         (f) => f.family.replace(/['"]/g, '') === 'Dela Gothic' && f.status === 'loaded'
       );
 
-      // Verifikasi teks SVG Boks dan Kantong tidak meluber keluar bidang gambar wadah
+      // Verifikasi SVG Boks dan Kantong bersih tanpa label teks kecil di dalam SVG
       const svgFits = cards.slice(0, 2).map((card) => {
         const svg = card.querySelector('svg');
-        const bodyShape = svg.querySelector('rect, polygon:nth-of-type(2)');
-        const texts = Array.from(svg.querySelectorAll('text'));
-        if (!bodyShape || texts.length === 0) return false;
-        const bodyBox = bodyShape.getBBox();
-        return texts.every((t) => {
-          const tb = t.getBBox();
-          return tb.x >= bodyBox.x + 2 && tb.x + tb.width <= bodyBox.x + bodyBox.width - 2;
-        });
+        const bodyShape = svg?.querySelector('rect, polygon:nth-of-type(2)');
+        const texts = svg ? Array.from(svg.querySelectorAll('text')) : ['invalid'];
+        return Boolean(bodyShape) && texts.length === 0;
       });
 
       return {
@@ -154,11 +149,7 @@ try {
     const svgFits = Array.from(document.querySelectorAll('#binary-game svg')).slice(0, 2).map((svg) => {
       const bodyShape = svg.querySelector('rect, polygon:nth-of-type(2)');
       const texts = Array.from(svg.querySelectorAll('text'));
-      const bodyBox = bodyShape.getBBox();
-      return texts.every((t) => {
-        const tb = t.getBBox();
-        return tb.x >= bodyBox.x + 2 && tb.x + tb.width <= bodyBox.x + bodyBox.width - 2;
-      });
+      return Boolean(bodyShape) && texts.length === 0;
     });
 
     return {

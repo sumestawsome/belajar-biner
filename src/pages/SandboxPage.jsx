@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import AudioControlButton from '@/components/AudioControlButton';
 import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
@@ -44,8 +45,8 @@ export default function SandboxPage() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <Link to="/simulasi" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Simulasi Bertahap
@@ -56,14 +57,17 @@ export default function SandboxPage() {
             </Badge>
           </div>
 
-          <div className="w-full sm:w-80">
-            <ProgressBar
-              value={3}
-              max={4}
-              label="Tahap 3/4 - Ruang Simulasi Bebas"
-              showRatio
-              size="md"
-            />
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex-1 sm:w-72">
+              <ProgressBar
+                value={3}
+                max={4}
+                label="Tahap 3/4 - Ruang Simulasi Bebas"
+                showRatio
+                size="md"
+              />
+            </div>
+            <AudioControlButton inline />
           </div>
         </div>
       </header>

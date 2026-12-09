@@ -77,7 +77,7 @@ export default function DesignSystemPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/" className="inline-flex items-center gap-2.5 group">
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#FF8F00] border-2 border-[#B45309] shadow-[0_3px_0_#B45309] text-white font-mono font-black text-sm group-hover:-translate-y-0.5 transition-transform">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#FF8F00] border-2 border-[#B45309] shadow-[0_3px_0_#B45309] text-[#2B1400] font-mono font-black text-sm group-hover:-translate-y-0.5 transition-transform">
                 4B
               </span>
               <span className="font-black text-slate-900 tracking-tight">
@@ -161,7 +161,7 @@ export default function DesignSystemPage() {
                     <p className="text-xs font-medium text-slate-500">{item.desc}</p>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <code className="text-[11px] font-mono font-bold text-slate-600 truncate">
+                    <code className="text-xs font-mono font-bold text-slate-600 truncate">
                       {item.token}
                     </code>
                     <CopyButton label="Salin" text={item.hex} />

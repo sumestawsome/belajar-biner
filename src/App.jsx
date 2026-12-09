@@ -35,7 +35,7 @@ function RouteMetaSync() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="never">
+    <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <RouteMetaSync />
         <AudioControlButton />

@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 const VARIANT_CONFIG = {
   correct: {
     container: 'bg-[#DCFCE7] border-[#22C55E] text-[#14532D] shadow-[0_4px_0_#15803D]',
-    iconWrap: 'bg-[#22C55E] text-white border-[#15803D]',
+    iconWrap: 'bg-[#22C55E] text-[#2B1400] border-[#15803D]',
     btnVariant: 'success',
     Icon: CheckCircle2,
     defaultTitle: 'Hebat! Jawaban Kamu Benar!',

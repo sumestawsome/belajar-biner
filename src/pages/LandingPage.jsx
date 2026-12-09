@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Play } from 'lucide-react';
+import { Info, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, ContainerCard } from '@/components/ui';
+import { Badge, Button, ContainerCard, Heading, Modal, Text } from '@/components/ui';
 import { soundManager } from '@/utils/soundManager';
-import skyImg from '../../assets/Underwater Flower Light Rays.png';
-import hillImg from '../../assets/Pineapple House on a Grassy Hill.png';
-import coralImg from '../../assets/Vibrant Underwater Coral Border.png';
+import skyImg from '../assets/Underwater Flower Light Rays.png';
+import hillImg from '../assets/Pineapple House on a Grassy Hill.png';
+import coralImg from '../assets/Vibrant Underwater Coral Border.png';
 import './LandingPage.css';
 
 const TITLE_LINE_1 = 'Tantangan';
@@ -46,6 +46,7 @@ export default function LandingPage() {
   const [phase, setPhase] = useState('loading');
   const [typedCount, setTypedCount] = useState(0);
   const [centerOffsetY, setCenterOffsetY] = useState(0);
+  const [showCreditsModal, setShowCreditsModal] = useState(false);
 
   const phaseRank = PHASE_ORDER[phase];
   const bgActive = phaseRank >= PHASE_ORDER['bg-enter'];
@@ -546,6 +547,100 @@ export default function LandingPage() {
           </Button>
         </motion.div>
       </main>
+
+      {/* Tombol Kredit di pojok kiri atas agar tidak memengaruhi tinggi 1 layar Beranda */}
+      <motion.div
+        className="fixed top-3 left-3 sm:top-4 sm:left-4 z-30"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: goalActive ? 1 : 0, y: goalActive ? 0 : -10 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+        style={{ pointerEvents: goalActive ? 'auto' : 'none' }}
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          id="credits-btn"
+          leftIcon={<Info className="w-4 h-4" />}
+          onClick={() => {
+            soundManager.playSfx('click-start');
+            setShowCreditsModal(true);
+          }}
+        >
+          Kredit
+        </Button>
+      </motion.div>
+
+      {/* Modal Kredit, Lisensi, & Rujukan Materi */}
+      <Modal
+        open={showCreditsModal}
+        onClose={() => setShowCreditsModal(false)}
+        titleId="credits-modal-title"
+        className="max-w-lg text-left"
+      >
+        <div className="space-y-4 max-h-[75dvh] overflow-y-auto pr-1">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FACC15] border-2 border-[#B45309] shadow-[0_3px_0_#B45309] text-[#2B1400] shrink-0">
+              <Info className="w-5 h-5" />
+            </span>
+            <div>
+              <Heading as="h2" id="credits-modal-title" className="text-slate-900">
+                Kredit &amp; Rujukan Materi
+              </Heading>
+              <Text variant="small" className="text-slate-600">
+                Tantangan Kartu Biner 4-Bit • Informatika SMP Kelas VII
+              </Text>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
+              <p className="font-black text-slate-900">Pengembang Media</p>
+              <p>Putu Agus Sumerta Yasa • Media pembelajaran biner 4-bit berbasis gim edukasi.</p>
+            </div>
+
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
+              <p className="font-black text-slate-900">Lisensi Tipografi (OFL)</p>
+              <p>
+                <strong>Dela Gothic One</strong> (SIL Open Font License 1.1, arsip lisensi tersedia
+                di berkas proyek), <strong>Nunito</strong> &amp; <strong>JetBrains Mono</strong>{' '}
+                (SIL OFL via bundel luring <code>@fontsource</code>).
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
+              <p className="font-black text-slate-900">Ilustrasi &amp; Aset Audio</p>
+              <p>
+                Ilustrasi vektor SVG wadah jambu (Boks, Kantong, Plastik, Biji) dibuat khusus di
+                dalam aplikasi. Gambar latar bertema laut dan 11 berkas audio lokal dikelola di
+                repositori proyek untuk penggunaan kelas luring (sumber &amp; lisensi pihak ketiga
+                asli diverifikasi penulis pada dokumen LKM).
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFF7ED] border-2 border-[#FF8F00]/40 p-3">
+              <p className="font-black text-[#9A4D00]">Rujukan Materi Pembelajaran</p>
+              <p>
+                Buku Paket <strong>Informatika SMP Kelas VII</strong> (Kurikulum Merdeka, materi
+                Berpikir Komputasional &amp; Representasi Data Biner) serta adaptasi konsep{' '}
+                <em>CS Unplugged: Binary Numbers</em>.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            id="credits-close-btn"
+            onClick={() => {
+              soundManager.playSfx('click-start');
+              setShowCreditsModal(false);
+            }}
+          >
+            Tutup
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

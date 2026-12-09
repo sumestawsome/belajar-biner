@@ -10,7 +10,7 @@ export default function Divider({ label = '', className = '' }) {
   return (
     <div className={cn('flex items-center gap-3 my-2', className)}>
       <div className="flex-1 h-0.5 bg-slate-100 rounded-full" />
-      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
         {label}
       </span>
       <div className="flex-1 h-0.5 bg-slate-100 rounded-full" />

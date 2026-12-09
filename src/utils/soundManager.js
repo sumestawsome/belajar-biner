@@ -133,7 +133,6 @@ function analyzeAudioBuffer(buffer, meta) {
     }
   }
 
-  // Sedikit bantalan 2ms agar tidak memotong transien pertama secara kasar
   const trimStart = Math.max(0, firstSample / sr - 0.002);
   const rawEnd = Math.min(buffer.duration, (lastSample + 1) / sr + 0.025);
   const trimEnd = Math.max(trimStart + 0.06, rawEnd);
@@ -160,8 +159,11 @@ class SoundManager {
     this.mode = 'idle'; // 'idle' | 'landing' | 'game'
     this.ambientLoopNode = null;
     this.ambientLoopGain = null;
+    this.ambientStarting = false;
+
     this.gameBgmNode = null;
     this.gameBgmGain = null;
+    this.gameBgmStarting = false;
 
     this.rareTimers = [];
     this.rareNodes = new Set();
@@ -169,6 +171,7 @@ class SoundManager {
 
     this.listeners = new Set();
     this.unlockBound = false;
+    this.gestureHandler = null;
     this.lastPlayed = [];
   }
 
@@ -199,30 +202,64 @@ class SoundManager {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(this.muted ? 0 : 1, this.ctx.currentTime);
-      this.masterGain.connect(this.ctx.destination);
+      try {
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.muted ? 0 : 1, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+        this.ctx.onstatechange = () => {
+          this.syncActiveStreams();
+          this.notify();
+        };
+      } catch {
+        return null;
+      }
     }
     return this.ctx;
+  }
+
+  detachUnlockListeners() {
+    if (typeof window === 'undefined' || !this.unlockBound || !this.gestureHandler) return;
+    window.removeEventListener('click', this.gestureHandler, true);
+    window.removeEventListener('touchend', this.gestureHandler, true);
+    window.removeEventListener('pointerdown', this.gestureHandler, true);
+    window.removeEventListener('keydown', this.gestureHandler, true);
+    this.unlockBound = false;
+    this.gestureHandler = null;
   }
 
   attachUnlockListeners() {
     if (typeof window === 'undefined' || this.unlockBound) return;
     this.unlockBound = true;
 
-    const handleFirstGesture = () => {
-      this.unlock().then(() => {
-        if (this.ctx && this.ctx.state === 'running') {
-          window.removeEventListener('pointerdown', handleFirstGesture, true);
-          window.removeEventListener('keydown', handleFirstGesture, true);
-          this.unlockBound = false;
+    this.gestureHandler = () => {
+      void this.unlock().then((ok) => {
+        if (ok && this.ctx?.state === 'running') {
+          this.detachUnlockListeners();
         }
       });
     };
 
-    window.addEventListener('pointerdown', handleFirstGesture, { capture: true, passive: true });
-    window.addEventListener('keydown', handleFirstGesture, { capture: true, passive: true });
+    window.addEventListener('click', this.gestureHandler, { capture: true, passive: true });
+    window.addEventListener('touchend', this.gestureHandler, { capture: true, passive: true });
+    window.addEventListener('pointerdown', this.gestureHandler, { capture: true, passive: true });
+    window.addEventListener('keydown', this.gestureHandler, { capture: true, passive: true });
+  }
+
+  syncActiveStreams() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.muted) {
+      // Hormati preferensi pengguna saat dibisukan: pastikan tidak memutar stream baru
+      this.stopLandingStreams();
+      this.stopGameBgmStream();
+      return;
+    }
+
+    if (this.mode === 'landing') {
+      this.startLandingStreams();
+    } else if (this.mode === 'game') {
+      this.startGameBgmStream();
+    }
   }
 
   async unlock() {
@@ -233,20 +270,19 @@ class SoundManager {
       try {
         await ctx.resume();
       } catch {
+        this.notify();
         return false;
       }
     }
 
     if (ctx.state === 'running') {
-      // Aktifkan mode audio yang tertunda karena kebijakan autoplay browser
-      if (this.mode === 'landing' && !this.ambientLoopNode) {
-        this.startLandingStreams();
-      } else if (this.mode === 'game' && !this.gameBgmNode) {
-        this.startGameBgmStream();
-      }
+      this.detachUnlockListeners();
+      this.syncActiveStreams();
       this.notify();
       return true;
     }
+
+    this.notify();
     return false;
   }
 
@@ -284,10 +320,12 @@ class SoundManager {
   preloadAll() {
     if (this.preloadPromise) return this.preloadPromise;
     const keys = Object.keys(SOUND_DEFS);
-    this.preloadPromise = Promise.all(keys.map((key) => this.loadSound(key))).then(() => {
-      this.notify();
-      return this.analysis;
-    });
+    this.preloadPromise = Promise.all(keys.map((key) => this.loadSound(key)))
+      .then(() => {
+        this.notify();
+        return this.analysis;
+      })
+      .catch(() => this.analysis);
     return this.preloadPromise;
   }
 
@@ -309,19 +347,40 @@ class SoundManager {
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.025);
     }
+
+    if (this.muted) {
+      this.stopLandingStreams();
+      this.stopGameBgmStream();
+    } else if (this.ctx?.state === 'running') {
+      this.syncActiveStreams();
+    }
+
     this.notify();
   }
 
+  /**
+   * Menangani klik tombol kontrol speaker.
+   * Jika AudioContext belum berjalan karena blokir autoplay (meski muted=false),
+   * klik pertama mengaktifkan AudioContext & musik secara langsung tanpa membalik menjadi mute.
+   */
   toggleMute() {
-    this.unlock();
-    this.setMuted(!this.muted);
+    if (!this.muted && this.ctx?.state !== 'running') {
+      void this.unlock();
+      return this.muted;
+    }
+
+    const nextMuted = !this.muted;
+    this.setMuted(nextMuted);
+    if (!nextMuted) {
+      void this.unlock();
+    }
     return this.muted;
   }
 
   triggerBufferedSfx(name, buffer) {
     const def = SOUND_DEFS[name];
     if (!def || !buffer || !this.ctx || !this.masterGain) return;
-    if (this.ctx.state !== 'running') return;
+    if (this.ctx.state !== 'running' || this.muted) return;
 
     const metrics = this.analysis[name] || {
       trimStart: 0,
@@ -358,19 +417,25 @@ class SoundManager {
     this.lastPlayed = [...this.lastPlayed.slice(-29), { name, mode: this.mode, at: Date.now() }];
     this.notify();
 
-    // Jalur cepat sinkron tanpa jeda jika AudioContext aktif & buffer sudah termuat
+    if (this.muted) return;
+
     const cachedBuffer = this.buffers.get(name);
     if (this.ctx && this.ctx.state === 'running' && cachedBuffer) {
       this.triggerBufferedSfx(name, cachedBuffer);
       return;
     }
 
-    this.unlock().then((ok) => {
-      if (!ok) return;
-      this.loadSound(name).then((buffer) => {
-        this.triggerBufferedSfx(name, buffer);
-      });
-    });
+    void this.unlock()
+      .then((ok) => {
+        if (!ok || this.muted) return null;
+        return this.loadSound(name);
+      })
+      .then((buffer) => {
+        if (buffer) {
+          this.triggerBufferedSfx(name, buffer);
+        }
+      })
+      .catch(() => {});
   }
 
   stopNodeWithFade(node, gainNode, fadeSec = 0.14) {
@@ -413,9 +478,9 @@ class SoundManager {
   }
 
   scheduleNextRareCycle(initialDelayMs = 900) {
-    if (this.mode !== 'landing') return;
+    if (this.mode !== 'landing' || this.muted) return;
     const timerId = window.setTimeout(() => {
-      if (this.mode !== 'landing') return;
+      if (this.mode !== 'landing' || this.muted) return;
       const formation = this.pickNextFormation();
       this.playRareFormation(formation, 0);
     }, initialDelayMs);
@@ -423,9 +488,8 @@ class SoundManager {
   }
 
   playRareFormation(formation, stepIdx) {
-    if (this.mode !== 'landing') return;
+    if (this.mode !== 'landing' || this.muted) return;
     if (stepIdx >= formation.length) {
-      // Setelah satu formasi selesai, beri jeda hening 15 detik lalu acak formasi berikutnya
       this.scheduleNextRareCycle(RARE_BUBBLE_GAP_MS);
       return;
     }
@@ -433,53 +497,123 @@ class SoundManager {
     const soundName = formation[stepIdx];
     const def = SOUND_DEFS[soundName];
 
-    this.loadSound(soundName).then((buffer) => {
-      if (this.mode !== 'landing' || !buffer || !this.ctx || !this.masterGain) return;
-      if (this.ctx.state !== 'running') return;
+    void this.loadSound(soundName)
+      .then((buffer) => {
+        if (this.mode !== 'landing' || this.muted || !buffer || !this.ctx || !this.masterGain) {
+          return;
+        }
+        if (this.ctx.state !== 'running') return;
 
-      const metrics = this.analysis[soundName] || {
-        trimStart: 0,
-        activeDuration: buffer.duration,
-      };
-      const duration = Math.max(0.1, metrics.activeDuration);
-      const now = this.ctx.currentTime;
+        const metrics = this.analysis[soundName] || {
+          trimStart: 0,
+          activeDuration: buffer.duration,
+        };
+        const duration = Math.max(0.1, metrics.activeDuration);
+        const now = this.ctx.currentTime;
 
-      const source = this.ctx.createBufferSource();
-      source.buffer = buffer;
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
 
-      const gainNode = this.ctx.createGain();
-      const targetGain = SFX_REF_GAIN * def.gainMultiplier;
-      gainNode.gain.setValueAtTime(targetGain, now);
-      gainNode.gain.setValueAtTime(targetGain, now + Math.max(0, duration - 0.03));
-      gainNode.gain.linearRampToValueAtTime(0.0001, now + duration);
+        const gainNode = this.ctx.createGain();
+        const targetGain = SFX_REF_GAIN * def.gainMultiplier;
+        gainNode.gain.setValueAtTime(targetGain, now);
+        gainNode.gain.setValueAtTime(targetGain, now + Math.max(0, duration - 0.03));
+        gainNode.gain.linearRampToValueAtTime(0.0001, now + duration);
 
-      source.connect(gainNode);
-      gainNode.connect(this.masterGain);
+        source.connect(gainNode);
+        gainNode.connect(this.masterGain);
 
-      const ref = { node: source, gainNode };
-      this.rareNodes.add(ref);
+        const ref = { node: source, gainNode };
+        this.rareNodes.add(ref);
 
-      source.start(now, metrics.trimStart, duration);
-      source.onended = () => {
-        this.rareNodes.delete(ref);
-        source.disconnect();
-        gainNode.disconnect();
-      };
+        source.start(now, metrics.trimStart, duration);
+        source.onended = () => {
+          this.rareNodes.delete(ref);
+          source.disconnect();
+          gainNode.disconnect();
+        };
 
-      const nextTimer = window.setTimeout(() => {
-        this.playRareFormation(formation, stepIdx + 1);
-      }, Math.round(duration * 1000) + 120);
-      this.rareTimers.push(nextTimer);
-    });
+        const nextTimer = window.setTimeout(() => {
+          this.playRareFormation(formation, stepIdx + 1);
+        }, Math.round(duration * 1000) + 120);
+        this.rareTimers.push(nextTimer);
+      })
+      .catch(() => {});
   }
 
   startLandingStreams() {
-    if (this.mode !== 'landing' || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.mode !== 'landing' || this.muted || !this.ctx || this.ctx.state !== 'running') {
+      return;
+    }
 
-    if (!this.ambientLoopNode) {
-      this.loadSound('bubble-ambient-looping').then((buffer) => {
-        if (this.mode !== 'landing' || this.ambientLoopNode || !buffer || !this.ctx) return;
-        const metrics = this.analysis['bubble-ambient-looping'];
+    if (!this.ambientLoopNode && !this.ambientStarting) {
+      this.ambientStarting = true;
+      void this.loadSound('bubble-ambient-looping')
+        .then((buffer) => {
+          this.ambientStarting = false;
+          if (
+            this.mode !== 'landing' ||
+            this.muted ||
+            this.ambientLoopNode ||
+            !buffer ||
+            !this.ctx ||
+            this.ctx.state !== 'running'
+          ) {
+            return;
+          }
+          const metrics = this.analysis['bubble-ambient-looping'];
+          const now = this.ctx.currentTime;
+
+          const source = this.ctx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+          source.loopStart = metrics ? metrics.trimStart : 0;
+          source.loopEnd = metrics ? metrics.trimEnd : buffer.duration;
+
+          const gainNode = this.ctx.createGain();
+          const targetGain = SFX_REF_GAIN * SOUND_DEFS['bubble-ambient-looping'].gainMultiplier;
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.35);
+
+          source.connect(gainNode);
+          gainNode.connect(this.masterGain);
+          source.start(now, source.loopStart);
+
+          this.ambientLoopNode = source;
+          this.ambientLoopGain = gainNode;
+          this.notify();
+        })
+        .catch(() => {
+          this.ambientStarting = false;
+        });
+    }
+
+    if (this.rareTimers.length === 0) {
+      this.scheduleNextRareCycle(900);
+    }
+  }
+
+  startGameBgmStream() {
+    if (this.mode !== 'game' || this.muted || !this.ctx || this.ctx.state !== 'running') {
+      return;
+    }
+    if (this.gameBgmNode || this.gameBgmStarting) return;
+
+    this.gameBgmStarting = true;
+    void this.loadSound('music-game-loop')
+      .then((buffer) => {
+        this.gameBgmStarting = false;
+        if (
+          this.mode !== 'game' ||
+          this.muted ||
+          this.gameBgmNode ||
+          !buffer ||
+          !this.ctx ||
+          this.ctx.state !== 'running'
+        ) {
+          return;
+        }
+        const metrics = this.analysis['music-game-loop'];
         const now = this.ctx.currentTime;
 
         const source = this.ctx.createBufferSource();
@@ -489,54 +623,25 @@ class SoundManager {
         source.loopEnd = metrics ? metrics.trimEnd : buffer.duration;
 
         const gainNode = this.ctx.createGain();
-        const targetGain = SFX_REF_GAIN * SOUND_DEFS['bubble-ambient-looping'].gainMultiplier;
+        const targetGain = SFX_REF_GAIN * SOUND_DEFS['music-game-loop'].gainMultiplier;
         gainNode.gain.setValueAtTime(0.0001, now);
-        gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.35);
+        gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.45);
 
         source.connect(gainNode);
         gainNode.connect(this.masterGain);
         source.start(now, source.loopStart);
 
-        this.ambientLoopNode = source;
-        this.ambientLoopGain = gainNode;
+        this.gameBgmNode = source;
+        this.gameBgmGain = gainNode;
+        this.notify();
+      })
+      .catch(() => {
+        this.gameBgmStarting = false;
       });
-    }
-
-    if (this.rareTimers.length === 0) {
-      this.scheduleNextRareCycle(900);
-    }
-  }
-
-  startGameBgmStream() {
-    if (this.mode !== 'game' || !this.ctx || this.ctx.state !== 'running') return;
-    if (this.gameBgmNode) return;
-
-    this.loadSound('music-game-loop').then((buffer) => {
-      if (this.mode !== 'game' || this.gameBgmNode || !buffer || !this.ctx) return;
-      const metrics = this.analysis['music-game-loop'];
-      const now = this.ctx.currentTime;
-
-      const source = this.ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.loopStart = metrics ? metrics.trimStart : 0;
-      source.loopEnd = metrics ? metrics.trimEnd : buffer.duration;
-
-      const gainNode = this.ctx.createGain();
-      const targetGain = SFX_REF_GAIN * SOUND_DEFS['music-game-loop'].gainMultiplier;
-      gainNode.gain.setValueAtTime(0.0001, now);
-      gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.45);
-
-      source.connect(gainNode);
-      gainNode.connect(this.masterGain);
-      source.start(now, source.loopStart);
-
-      this.gameBgmNode = source;
-      this.gameBgmGain = gainNode;
-    });
   }
 
   stopLandingStreams() {
+    this.ambientStarting = false;
     this.clearRareSchedule();
     if (this.ambientLoopNode && this.ambientLoopGain) {
       this.stopNodeWithFade(this.ambientLoopNode, this.ambientLoopGain, 0.16);
@@ -546,6 +651,7 @@ class SoundManager {
   }
 
   stopGameBgmStream() {
+    this.gameBgmStarting = false;
     if (this.gameBgmNode && this.gameBgmGain) {
       this.stopNodeWithFade(this.gameBgmNode, this.gameBgmGain, 0.2);
       this.gameBgmNode = null;
@@ -558,10 +664,10 @@ class SoundManager {
     this.stopGameBgmStream();
     this.ensureContext();
     this.attachUnlockListeners();
-    this.preloadAll();
+    void this.preloadAll();
 
-    this.unlock().then((ok) => {
-      if (ok && this.mode === 'landing') {
+    void this.unlock().then((ok) => {
+      if (ok && this.mode === 'landing' && !this.muted) {
         this.startLandingStreams();
       }
     });
@@ -574,11 +680,11 @@ class SoundManager {
     this.stopLandingStreams();
     this.ensureContext();
     this.attachUnlockListeners();
-    this.preloadAll();
+    void this.preloadAll();
 
-    if (!alreadyInGame || !this.gameBgmNode) {
-      this.unlock().then((ok) => {
-        if (ok && this.mode === 'game') {
+    if (!alreadyInGame || (!this.gameBgmNode && !this.gameBgmStarting)) {
+      void this.unlock().then((ok) => {
+        if (ok && this.mode === 'game' && !this.muted) {
           this.startGameBgmStream();
         }
       });
@@ -594,10 +700,18 @@ class SoundManager {
   }
 
   getStatus() {
+    const contextRunning = this.ctx?.state === 'running';
+    const audioPlaying =
+      !this.muted &&
+      contextRunning &&
+      (this.ambientLoopNode !== null || this.gameBgmNode !== null || this.ambientStarting || this.gameBgmStarting);
+
     return {
       mode: this.mode,
       muted: this.muted,
       contextState: this.ctx?.state || 'uninitialized',
+      audioReady: contextRunning && !this.muted,
+      audioPlaying,
       loadedCount: this.buffers.size,
       totalCount: Object.keys(SOUND_DEFS).length,
       analysis: { ...this.analysis },

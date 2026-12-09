@@ -3,11 +3,11 @@ import { cn } from '@/lib/cn';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-[#FF8F00] text-white border-[#B45309] shadow-[0_4px_0_#B45309] hover:bg-[#F97316] active:translate-y-[3px] active:shadow-[0_1px_0_#B45309]',
+    'bg-[#FF8F00] text-[#2B1400] border-[#B45309] shadow-[0_4px_0_#B45309] hover:bg-[#F97316] active:translate-y-[3px] active:shadow-[0_1px_0_#B45309]',
   success:
-    'bg-[#22C55E] text-white border-[#15803D] shadow-[0_4px_0_#15803D] hover:bg-[#16A34A] active:translate-y-[3px] active:shadow-[0_1px_0_#15803D]',
+    'bg-[#22C55E] text-[#2B1400] border-[#15803D] shadow-[0_4px_0_#15803D] hover:bg-[#16A34A] active:translate-y-[3px] active:shadow-[0_1px_0_#15803D]',
   danger:
-    'bg-[#EF4444] text-white border-[#B91C1C] shadow-[0_4px_0_#B91C1C] hover:bg-[#DC2626] active:translate-y-[3px] active:shadow-[0_1px_0_#B91C1C]',
+    'bg-[#DC2626] text-white border-[#991B1B] shadow-[0_4px_0_#991B1B] hover:bg-[#B91C1C] active:translate-y-[3px] active:shadow-[0_1px_0_#991B1B]',
   outline:
     'bg-white text-[#B45309] border-[#B45309] shadow-[0_4px_0_#B45309] hover:bg-[#FFF7ED] active:translate-y-[3px] active:shadow-[0_1px_0_#B45309]',
   ghost:

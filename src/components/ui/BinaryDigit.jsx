@@ -8,7 +8,7 @@ const SIZE_CLASSES = {
 
 const STATE_CLASSES = {
   on: 'bg-[#FFF7ED] text-[#B45309] border-[#B45309] shadow-[0_4px_0_#B45309]',
-  off: 'bg-slate-100 text-[#64748B] border-[#94A3B8] shadow-[0_4px_0_#94A3B8]',
+  off: 'bg-slate-100 text-slate-700 border-[#64748B] shadow-[0_4px_0_#64748B]',
   correct: 'bg-[#DCFCE7] text-[#15803D] border-[#15803D] shadow-[0_4px_0_#15803D]',
   wrong: 'bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C] shadow-[0_4px_0_#B91C1C]',
 };
@@ -34,7 +34,7 @@ export default function BinaryDigit({
   return (
     <div className={cn('inline-flex flex-col items-center gap-1', className)}>
       {placeValue !== undefined ? (
-        <span className="text-[11px] font-extrabold font-mono text-slate-500">
+        <span className="text-xs font-extrabold font-mono text-slate-600">
           {placeValue}
         </span>
       ) : null}

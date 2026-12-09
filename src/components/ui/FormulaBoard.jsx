@@ -63,27 +63,27 @@ export default function FormulaBoard({
                 className={cn(
                   'inline-flex items-center justify-center min-w-9 px-2 py-1 rounded-xl text-base font-extrabold tabular-nums',
                   term > 0
-                    ? 'bg-[#FFF7ED] text-[#B45309] border-2 border-[#FF8F00]'
-                    : 'text-[#94A3B8] border-2 border-transparent'
+                    ? 'bg-[#FFF7ED] text-[#9A4D00] border-2 border-[#FF8F00]'
+                    : 'text-[#64748B] border-2 border-transparent'
                 )}
               >
                 {term}
               </span>
               {idx < terms.length - 1 ? (
-                <span className="text-slate-400 font-black">+</span>
+                <span className="text-slate-600 font-black">+</span>
               ) : null}
             </span>
           ))}
 
-          <span className="text-slate-500 font-black mx-1">=</span>
+          <span className="text-slate-600 font-black mx-1">=</span>
 
           <span
             className={cn(
               'inline-flex items-center justify-center min-w-12 px-3 py-1 rounded-xl border-2 text-lg font-black tabular-nums',
               status === 'correct'
-                ? 'bg-[#22C55E] text-white border-[#15803D]'
+                ? 'bg-[#22C55E] text-[#2B1400] border-[#15803D]'
                 : status === 'wrong'
-                  ? 'bg-[#EF4444] text-white border-[#B91C1C]'
+                  ? 'bg-[#DC2626] text-white border-[#991B1B]'
                   : 'bg-[#FACC15] text-[#422006] border-[#B45309]'
             )}
           >

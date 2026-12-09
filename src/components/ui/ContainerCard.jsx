@@ -12,11 +12,11 @@ const CONTAINER_META = {
   },
   2: {
     name: 'Plastik',
-    detail: '2 Buah Jambu',
+    detail: '2 Biji Jambu',
   },
   1: {
     name: 'Biji',
-    detail: '1 Buah Jambu',
+    detail: '1 Biji Jambu',
   },
 };
 
@@ -37,13 +37,9 @@ export function ContainerIllustration({ bitValue, isOn = true, size = 'md', clas
       <svg viewBox="0 0 160 112" className={cn(svgSize, 'transition-all duration-150', toneClass, className)} aria-hidden="true">
         <polygon points="22,16 138,16 148,36 12,36" fill="#E3B375" stroke="#854D0E" strokeWidth="4" strokeLinejoin="round" />
         <rect x="12" y="36" width="136" height="64" rx="10" fill="#C98E4B" stroke="#854D0E" strokeWidth="4" />
-        <rect x="68" y="16" width="24" height="30" rx="2" fill="#FDE68A" opacity="0.92" />
-        <text x="80" y="65" textAnchor="middle" fontSize="14.5" fontWeight="900" fill="#451A03" fontFamily="Nunito, sans-serif">
-          Berisi
-        </text>
-        <text x="80" y="83" textAnchor="middle" fontSize="10.2" fontWeight="800" fill="#451A03" fontFamily="Nunito, sans-serif">
-          2 Kantong Jambu
-        </text>
+        <rect x="68" y="16" width="24" height="34" rx="2" fill="#FDE68A" opacity="0.92" />
+        <line x1="28" y1="68" x2="132" y2="68" stroke="#A16207" strokeWidth="3.5" strokeLinecap="round" opacity="0.45" />
+        <line x1="46" y1="82" x2="114" y2="82" stroke="#A16207" strokeWidth="3.5" strokeLinecap="round" opacity="0.35" />
       </svg>
     );
   }
@@ -54,12 +50,8 @@ export function ContainerIllustration({ bitValue, isOn = true, size = 'md', clas
         <path d="M54 34 C54 11, 106 11, 106 34" fill="none" stroke="#854D0E" strokeWidth="4.5" strokeLinecap="round" />
         <polygon points="18,34 142,34 134,100 26,100" fill="#DDA96B" stroke="#854D0E" strokeWidth="4" strokeLinejoin="round" />
         <polygon points="18,34 142,34 140,46 20,46" fill="#C68D4D" stroke="#854D0E" strokeWidth="3.5" strokeLinejoin="round" />
-        <text x="80" y="66" textAnchor="middle" fontSize="14.5" fontWeight="900" fill="#451A03" fontFamily="Nunito, sans-serif">
-          Berisi
-        </text>
-        <text x="80" y="84" textAnchor="middle" fontSize="10.2" fontWeight="800" fill="#451A03" fontFamily="Nunito, sans-serif">
-          2 Plastik Jambu
-        </text>
+        <line x1="38" y1="66" x2="122" y2="66" stroke="#854D0E" strokeWidth="3.5" strokeLinecap="round" opacity="0.35" />
+        <line x1="46" y1="82" x2="114" y2="82" stroke="#854D0E" strokeWidth="3.5" strokeLinecap="round" opacity="0.35" />
       </svg>
     );
   }
@@ -186,11 +178,11 @@ export default function ContainerCard({
         </div>
 
         <div className="space-y-0.5">
-          <p className={cn('font-black text-slate-900 leading-tight font-sans', size === 'fluid' ? 'text-xs sm:text-sm' : 'text-sm')}>
+          <p className={cn('font-black text-slate-900 leading-tight font-sans', size === 'fluid' ? 'text-sm sm:text-base' : 'text-base')}>
             {resolvedTitle}
           </p>
           {resolvedSubtitle ? (
-            <p className={cn('font-bold text-slate-500 leading-tight font-sans', size === 'fluid' ? 'text-[10px] sm:text-[11px]' : 'text-[11px]')}>
+            <p className={cn('font-bold text-slate-600 leading-tight font-sans', size === 'fluid' ? 'text-xs sm:text-sm' : 'text-xs')}>
               {resolvedSubtitle}
             </p>
           ) : null}
@@ -202,15 +194,15 @@ export default function ContainerCard({
             className={cn(
               'w-full rounded-xl border-2 px-2.5 py-1.5 flex items-center justify-between font-mono text-xs font-black transition-colors',
               isOn
-                ? 'bg-[#FF8F00] text-white border-[#B45309]'
-                : 'bg-slate-200 text-slate-600 border-[#94A3B8]'
+                ? 'bg-[#FF8F00] text-[#2B1400] border-[#B45309]'
+                : 'bg-slate-200 text-slate-700 border-[#64748B]'
             )}
           >
             <span>{isOn ? 'ON' : 'OFF'}</span>
             <span
               className={cn(
                 'inline-flex items-center justify-center w-6 h-5 rounded-md text-xs font-black',
-                isOn ? 'bg-white text-[#B45309]' : 'bg-white text-slate-500'
+                isOn ? 'bg-white text-[#2B1400]' : 'bg-white text-slate-700'
               )}
             >
               {isOn ? '1' : '0'}

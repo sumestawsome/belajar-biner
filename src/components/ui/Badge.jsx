@@ -8,11 +8,11 @@ const VARIANT_CLASSES = {
   success: 'bg-[#DCFCE7] text-[#15803D] border-[#22C55E] shadow-[0_2px_0_#15803D]',
   danger: 'bg-[#FEE2E2] text-[#B91C1C] border-[#EF4444] shadow-[0_2px_0_#B91C1C]',
   neutral: 'bg-slate-100 text-slate-700 border-slate-300 shadow-[0_2px_0_#CBD5E1]',
-  off: 'bg-slate-100 text-[#64748B] border-[#94A3B8] shadow-[0_2px_0_#94A3B8]',
+  off: 'bg-slate-100 text-slate-700 border-[#94A3B8] shadow-[0_2px_0_#64748B]',
 };
 
 const SIZE_CLASSES = {
-  sm: 'px-2.5 py-0.5 text-[11px] gap-1',
+  sm: 'px-2.5 py-0.5 text-xs gap-1',
   md: 'px-3 py-1 text-xs gap-1.5',
   lg: 'px-4 py-1.5 text-sm gap-2',
 };

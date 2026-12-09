@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import AudioControlButton from '@/components/AudioControlButton';
 import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
@@ -34,19 +35,47 @@ const PLACE_VALUES = [
 
 const INITIAL_BITS = [0, 0, 0, 0];
 
-const QUIZ_QUESTIONS = [
+const QUIZ_QUESTION_BANK = [
   {
-    id: 1,
+    id: 'bank-dec-13',
     type: 'decimal-to-cards',
-    prompt: 'Nyalakan kartu wadah untuk mengemas 13 buah jambu!',
+    prompt: 'Nyalakan kartu wadah untuk mengemas 13 biji jambu!',
     targetDecimal: 13,
     answerBits: [1, 1, 0, 1],
     answerLabel: '1101 (13)',
     explanation: 'Boks (8) + Kantong (4) + Biji (1) = 13.',
   },
   {
-    id: 2,
+    id: 'bank-dec-9',
+    type: 'decimal-to-cards',
+    prompt: 'Nyalakan kartu wadah untuk mengemas 9 biji jambu!',
+    targetDecimal: 9,
+    answerBits: [1, 0, 0, 1],
+    answerLabel: '1001 (9)',
+    explanation: 'Boks (8) + Biji (1) = 9.',
+  },
+  {
+    id: 'bank-dec-11',
+    type: 'decimal-to-cards',
+    prompt: 'Nyalakan kartu wadah untuk mengemas 11 biji jambu!',
+    targetDecimal: 11,
+    answerBits: [1, 0, 1, 1],
+    answerLabel: '1011 (11)',
+    explanation: 'Boks (8) + Plastik (2) + Biji (1) = 11.',
+  },
+  {
+    id: 'bank-dec-14',
+    type: 'decimal-to-cards',
+    prompt: 'Nyalakan kartu wadah untuk mengemas 14 biji jambu!',
+    targetDecimal: 14,
+    answerBits: [1, 1, 1, 0],
+    answerLabel: '1110 (14)',
+    explanation: 'Boks (8) + Kantong (4) + Plastik (2) = 14.',
+  },
+  {
+    id: 'bank-bin-0110',
     type: 'binary-to-decimal',
+    badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 0110?',
     bits: [0, 1, 1, 0],
     options: [4, 6, 8, 12],
@@ -55,8 +84,9 @@ const QUIZ_QUESTIONS = [
     explanation: 'Kode 0110 menyalakan Kantong (4) + Plastik (2) = 6.',
   },
   {
-    id: 3,
+    id: 'bank-bin-1010',
     type: 'binary-to-decimal',
+    badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 1010?',
     bits: [1, 0, 1, 0],
     options: [6, 8, 10, 12],
@@ -65,17 +95,9 @@ const QUIZ_QUESTIONS = [
     explanation: 'Kode 1010 menyalakan Boks (8) + Plastik (2) = 10.',
   },
   {
-    id: 4,
-    type: 'decimal-to-cards',
-    prompt: 'Nyalakan kartu wadah untuk mengemas 9 buah jambu!',
-    targetDecimal: 9,
-    answerBits: [1, 0, 0, 1],
-    answerLabel: '1001 (9)',
-    explanation: 'Boks (8) + Biji (1) = 9.',
-  },
-  {
-    id: 5,
+    id: 'bank-bin-1111',
     type: 'binary-to-decimal',
+    badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 1111?',
     bits: [1, 1, 1, 1],
     options: [11, 13, 14, 15],
@@ -83,7 +105,62 @@ const QUIZ_QUESTIONS = [
     answerLabel: '1111 = 15',
     explanation: 'Kode 1111 menyalakan Boks (8) + Kantong (4) + Plastik (2) + Biji (1) = 15.',
   },
+  {
+    id: 'bank-bin-0101',
+    type: 'binary-to-decimal',
+    badgeLabel: 'Hitung Kode Biner',
+    prompt: 'Berapa total jambu dari susunan kartu biner 0101?',
+    bits: [0, 1, 0, 1],
+    options: [3, 5, 7, 9],
+    answerDecimal: 5,
+    answerLabel: '0101 = 5',
+    explanation: 'Kode 0101 menyalakan Kantong (4) + Biji (1) = 5.',
+  },
+  {
+    id: 'bank-switch-1000',
+    type: 'binary-to-decimal',
+    badgeLabel: 'Konsep Saklar ON/OFF',
+    prompt: 'Kode biner 1000 berarti saklar wadah mana saja yang menyala (ON = 1)?',
+    bits: [1, 0, 0, 0],
+    options: ['Biji (1)', 'Plastik (2)', 'Kantong (4)', 'Boks (8)'],
+    answerDecimal: 'Boks (8)',
+    answerLabel: '1000 = Boks (8)',
+    explanation: 'Bit ke-1 dari kiri bernilai 1 untuk Boks (8), sedangkan 4, 2, dan 1 padam (OFF).',
+  },
+  {
+    id: 'bank-switch-0011',
+    type: 'binary-to-decimal',
+    badgeLabel: 'Konsep Saklar ON/OFF',
+    prompt: 'Jika hanya saklar Plastik (2) dan Biji (1) yang ON (0011), berapa total jambu?',
+    bits: [0, 0, 1, 1],
+    options: [2, 3, 5, 6],
+    answerDecimal: 3,
+    answerLabel: '0011 = 3',
+    explanation: 'Plastik (2) + Biji (1) = 3 biji jambu, sementara Boks dan Kantong bernilai 0.',
+  },
 ];
+
+function shuffleArray(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Memilih 5 soal acak setiap sesi kuis dari bank 10 soal (campuran seimbang 2 tipe interaksi).
+ */
+function pickSessionQuestions() {
+  const cardQuestions = shuffleArray(
+    QUIZ_QUESTION_BANK.filter((q) => q.type === 'decimal-to-cards')
+  ).slice(0, 2);
+  const choiceQuestions = shuffleArray(
+    QUIZ_QUESTION_BANK.filter((q) => q.type === 'binary-to-decimal')
+  ).slice(0, 3);
+  return shuffleArray([...cardQuestions, ...choiceQuestions]);
+}
 
 function evaluateAnswer(question, selectedBits, selectedOption) {
   if (question.type === 'decimal-to-cards') {
@@ -126,6 +203,7 @@ function resolveCardStatus(question, idx, selectedBits, checkedResult) {
 
 export default function QuizPage() {
   const navigate = useNavigate();
+  const [sessionQuestions, setSessionQuestions] = useState(() => pickSessionQuestions());
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedBits, setSelectedBits] = useState(INITIAL_BITS);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -133,12 +211,12 @@ export default function QuizPage() {
   const [history, setHistory] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
 
-  const currentQuestion = QUIZ_QUESTIONS[questionIndex];
+  const currentQuestion = sessionQuestions[questionIndex];
   const correctCount = history.filter((item) => item.isCorrect).length;
   const canCheck =
     !checkedResult &&
     (currentQuestion.type === 'decimal-to-cards' || selectedOption !== null);
-  const isLastQuestion = questionIndex === QUIZ_QUESTIONS.length - 1;
+  const isLastQuestion = questionIndex === sessionQuestions.length - 1;
   const passedMission = correctCount >= 4;
 
   const handleToggleBit = (index) => {
@@ -156,6 +234,7 @@ export default function QuizPage() {
       ...prev,
       {
         questionId: currentQuestion.id,
+        questionNumber: questionIndex + 1,
         answerLabel: currentQuestion.answerLabel,
         isCorrect: evaluation.isCorrect,
       },
@@ -177,6 +256,7 @@ export default function QuizPage() {
 
   const handleReplay = () => {
     soundManager.playSfx('click-start');
+    setSessionQuestions(pickSessionQuestions());
     setQuestionIndex(0);
     setSelectedBits(INITIAL_BITS);
     setSelectedOption(null);
@@ -189,8 +269,8 @@ export default function QuizPage() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-14">
       {/* Header Atas */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <Link to="/sandbox" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Ruang Bebas
@@ -201,14 +281,17 @@ export default function QuizPage() {
             </Badge>
           </div>
 
-          <div className="w-full sm:w-80">
-            <ProgressBar
-              value={4}
-              max={4}
-              label="Tahap 4/4 - Tantangan Kuis"
-              showRatio
-              size="md"
-            />
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex-1 sm:w-72">
+              <ProgressBar
+                value={4}
+                max={4}
+                label="Tahap 4/4 - Tantangan Kuis"
+                showRatio
+                size="md"
+              />
+            </div>
+            <AudioControlButton inline />
           </div>
         </div>
       </header>
@@ -230,8 +313,8 @@ export default function QuizPage() {
                   <div className="w-full sm:flex-1">
                     <ProgressBar
                       value={questionIndex + 1}
-                      max={QUIZ_QUESTIONS.length}
-                      label={`Soal ${questionIndex + 1}/5`}
+                      max={sessionQuestions.length}
+                      label={`Soal ${questionIndex + 1}/${sessionQuestions.length}`}
                       showRatio
                       size="sm"
                     />
@@ -243,7 +326,7 @@ export default function QuizPage() {
                       icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                       data-testid="quiz-live-correct"
                     >
-                      Benar: {correctCount}/5
+                      Benar: {correctCount}/{sessionQuestions.length}
                     </Badge>
                   </div>
                 </CardBody>
@@ -260,7 +343,7 @@ export default function QuizPage() {
                     >
                       {currentQuestion.type === 'decimal-to-cards'
                         ? 'Susun Kartu Wadah'
-                        : 'Hitung Kode Biner'}
+                        : currentQuestion.badgeLabel || 'Hitung Kode Biner'}
                     </Badge>
                     <Heading as="h1" data-testid="quiz-question-prompt">
                       {currentQuestion.prompt}
@@ -361,7 +444,7 @@ export default function QuizPage() {
                                 soundManager.playSfx('switch-toggle');
                                 setSelectedOption(opt);
                               }}
-                              className="w-full"
+                              className="w-full px-2 text-sm sm:text-base"
                             >
                               {opt}
                             </Button>
@@ -464,7 +547,7 @@ export default function QuizPage() {
                             ) : (
                               <XCircle className="w-4 h-4 shrink-0" />
                             )}
-                            <span>Soal {item.questionId}</span>
+                            <span>Soal {item.questionNumber}</span>
                           </span>
                           <span className="font-mono font-black">{item.answerLabel}</span>
                         </div>

@@ -11,6 +11,7 @@ import {
   ToggleRight,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import AudioControlButton from '@/components/AudioControlButton';
 import { soundManager } from '@/utils/soundManager';
 import {
   Badge,
@@ -74,7 +75,7 @@ const PLACE_VALUE_CONTAINERS = [
   {
     bitValue: 1,
     label: 'Biji (1)',
-    equivalent: '1 buah biji jambu satuan.',
+    equivalent: '1 biji jambu satuan (satuan terkecil).',
   },
 ];
 
@@ -273,8 +274,8 @@ export default function RulesIntroPage() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 sm:pb-16">
       {/* Header Top Bar: Kembali ke Beranda + Progres Sub-Langkah */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <Link to="/" onClick={() => soundManager.playSfx('click-start')}>
               <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Beranda
@@ -285,14 +286,17 @@ export default function RulesIntroPage() {
             </Badge>
           </div>
 
-          <div className="w-full sm:w-80">
-            <ProgressBar
-              value={subStep}
-              max={3}
-              label={`Langkah ${subStep}/3 — ${STEP_LABELS[subStep]}`}
-              showRatio
-              size="md"
-            />
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex-1 sm:w-72">
+              <ProgressBar
+                value={subStep}
+                max={3}
+                label={`Langkah ${subStep}/3 — ${STEP_LABELS[subStep]}`}
+                showRatio
+                size="md"
+              />
+            </div>
+            <AudioControlButton inline />
           </div>
         </div>
       </header>
@@ -396,13 +400,13 @@ export default function RulesIntroPage() {
                 </div>
 
                 <div className="flex lg:hidden flex-wrap items-center justify-center gap-1.5">
-                  <Badge variant="placeValue" size="sm">1 Biji</Badge>
-                  <Badge variant="gold" size="sm" className="font-mono">×2 →</Badge>
-                  <Badge variant="placeValue" size="sm">2 Plastik</Badge>
-                  <Badge variant="gold" size="sm" className="font-mono">×2 →</Badge>
-                  <Badge variant="placeValue" size="sm">4 Kantong</Badge>
-                  <Badge variant="gold" size="sm" className="font-mono">×2 →</Badge>
                   <Badge variant="placeValue" size="sm">8 Boks</Badge>
+                  <Badge variant="gold" size="sm" className="font-mono">← ×2</Badge>
+                  <Badge variant="placeValue" size="sm">4 Kantong</Badge>
+                  <Badge variant="gold" size="sm" className="font-mono">← ×2</Badge>
+                  <Badge variant="placeValue" size="sm">2 Plastik</Badge>
+                  <Badge variant="gold" size="sm" className="font-mono">← ×2</Badge>
+                  <Badge variant="placeValue" size="sm">1 Biji</Badge>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
