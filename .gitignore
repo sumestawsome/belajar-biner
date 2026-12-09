@@ -21,3 +21,6 @@ Thumbs.db
 
 # Temporary test screenshots
 hasil-tes/
+
+# Raw downloaded audio archives (excluded per Pixabay standalone redistribution rules)
+reference-assets/

@@ -9,6 +9,97 @@ import hillImg from '../assets/Pineapple House on a Grassy Hill.png';
 import coralImg from '../assets/Vibrant Underwater Coral Border.png';
 import './LandingPage.css';
 
+const AUDIO_CREDITS = [
+  {
+    file: 'music-game-loop.mp3',
+    title: 'Game Music Loop 7',
+    creator: 'XtremeFreddy',
+    id: '145285',
+    url: 'https://pixabay.com/music/search/145285/',
+    role: 'Musik latar layar permainan',
+  },
+  {
+    file: 'bubble-ambient-looping.mp3',
+    title: 'Loop Air Bubbles',
+    creator: 'soundshmyak',
+    id: '159283',
+    url: 'https://pixabay.com/sound-effects/search/159283/',
+    role: 'Ambient gelembung Beranda',
+  },
+  {
+    file: 'bubble-jarang-50persen.mp3',
+    title: 'Bubble FX',
+    creator: 'SoundReality',
+    id: '343684',
+    url: 'https://pixabay.com/sound-effects/search/343684/',
+    role: 'Efek gelembung selang-seling (50%)',
+  },
+  {
+    file: 'bubble-jarang-60persen.mp3',
+    title: 'Popping',
+    creator: 'DRAGON-STUDIO',
+    id: '406641',
+    url: 'https://pixabay.com/sound-effects/search/406641/',
+    role: 'Efek gelembung selang-seling (60%)',
+  },
+  {
+    file: 'click-start.mp3',
+    title: 'Game Start',
+    creator: 'freesound_community',
+    id: '6104',
+    url: 'https://pixabay.com/sound-effects/game-start-6104/',
+    role: 'Tombol mulai & navigasi utama',
+  },
+  {
+    file: 'swish-kemas.mp3',
+    title: 'Long Medium Swish',
+    creator: 'freesound_community',
+    id: '44324',
+    url: 'https://pixabay.com/sound-effects/long-medium-swish-44324/',
+    role: 'Animasi pengemasan wadah',
+  },
+  {
+    file: 'switch-toggle.mp3',
+    title: 'UI Toggle Switch On',
+    creator: 'chisper',
+    id: '634794',
+    url: 'https://pixabay.com/sound-effects/search/634794/',
+    role: 'Saklar kartu ON/OFF & pilihan opsi',
+  },
+  {
+    file: 'answer-correct.mp3',
+    title: 'Correct',
+    creator: 'DRAGON-STUDIO',
+    id: '472358',
+    url: 'https://pixabay.com/sound-effects/search/472358/',
+    role: 'Umpan balik jawaban kuis benar',
+  },
+  {
+    file: 'answer-wrong.mp3',
+    title: 'Error / Mistake Sound Effect | Incorrect Answer',
+    creator: 'Lesiakower',
+    id: '437420',
+    url: 'https://pixabay.com/sound-effects/search/437420/',
+    role: 'Umpan balik jawaban kuis keliru',
+  },
+  {
+    file: 'mission-win.mp3',
+    title: 'Win Jingle',
+    creator: 'chisper',
+    id: '638340',
+    url: 'https://pixabay.com/sound-effects/search/638340/',
+    role: 'Papan skor LULUS MISI (>= 4/5)',
+  },
+  {
+    file: 'mission-retry.mp3',
+    title: 'UI Mission Complete Chime',
+    creator: 'SoundShelfStudio',
+    id: '527522',
+    url: 'https://pixabay.com/sound-effects/search/527522/',
+    role: 'Papan skor AYO COBA LAGI (< 4/5)',
+  },
+];
+
 const TITLE_LINE_1 = 'Tantangan';
 const TITLE_LINE_2 = 'Kartu Biner 4-Bit';
 const TOTAL_TITLE_CHARS = TITLE_LINE_1.length + TITLE_LINE_2.length;
@@ -593,37 +684,95 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
-            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
-              <p className="font-black text-slate-900">Pengembang Media</p>
-              <p>Putu Agus Sumerta Yasa • Media pembelajaran biner 4-bit berbasis gim edukasi.</p>
-            </div>
-
-            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
-              <p className="font-black text-slate-900">Lisensi Tipografi (OFL)</p>
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3 space-y-1">
+              <p className="font-black text-slate-900">Pengembang &amp; Sasaran Media</p>
               <p>
-                <strong>Dela Gothic One</strong> (SIL Open Font License 1.1, arsip lisensi tersedia
-                di berkas proyek), <strong>Nunito</strong> &amp; <strong>JetBrains Mono</strong>{' '}
-                (SIL OFL via bundel luring <code>@fontsource</code>).
+                Putu Agus Sumerta Yasa • Media edukasi Informatika kelas VII SMP Negeri 4 Singaraja
+                (<span className="font-mono text-xs">belajarbiner.sumestawsome.xyz</span>).
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3">
-              <p className="font-black text-slate-900">Ilustrasi &amp; Aset Audio</p>
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3 space-y-1">
+              <p className="font-black text-slate-900">Ilustrasi Visual &amp; Ikon Antarmuka</p>
               <p>
-                Ilustrasi vektor SVG wadah jambu (Boks, Kantong, Plastik, Biji) dibuat khusus di
-                dalam aplikasi. Gambar latar bertema laut dan 11 berkas audio lokal dikelola di
-                repositori proyek untuk penggunaan kelas luring (sumber &amp; lisensi pihak ketiga
-                asli diverifikasi penulis pada dokumen LKM).
+                Ilustrasi SVG dikembangkan oleh Putu Agus Sumerta Yasa dengan bantuan kecerdasan
+                buatan generatif dan diimplementasikan melalui komponen React. Ikon antarmuka
+                menggunakan pustaka <strong>Lucide React</strong> (lisensi ISC).
+              </p>
+              <p className="text-xs text-slate-600">
+                Gambar latar PNG bertema bawah laut (3 berkas di bundel proyek) digunakan sebagai
+                latar Beranda dan sedang dalam konfirmasi sumber asli oleh pengembang.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#FFF7ED] border-2 border-[#FF8F00]/40 p-3">
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3 space-y-1">
+              <p className="font-black text-slate-900">Lisensi Tipografi (SIL OFL 1.1)</p>
+              <p>
+                <strong>Dela Gothic One</strong> (SIL OFL 1.1, arsip di <code>public/fonts/OFL.txt</code>),{' '}
+                <strong>Nunito</strong> &amp; <strong>JetBrains Mono</strong> (SIL OFL 1.1 via bundel
+                luring <code>@fontsource</code>).
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 p-3 space-y-1.5">
+              <p className="font-black text-slate-900">Musik &amp; Efek Suara (Pixabay)</p>
+              <p>
+                Seluruh 11 berkas audio berasal dari{' '}
+                <a
+                  href="https://pixabay.com/service/license-summary/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#9A4D00] underline hover:text-[#2B1400]"
+                >
+                  Pixabay Content License
+                </a>{' '}
+                (bebas royalti, boleh disunting/loop untuk media non-komersial &amp; edukasi).
+              </p>
+              <details className="pt-1">
+                <summary className="cursor-pointer font-extrabold text-[#9A4D00] select-none hover:underline">
+                  Lihat Rincian 11 Sumber Audio Pixabay
+                </summary>
+                <ul className="mt-2 space-y-1.5 text-xs text-slate-700 border-t border-slate-200 pt-2">
+                  {AUDIO_CREDITS.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-1">
+                      <span>
+                        <strong>{item.title}</strong> ({item.creator}, ID {item.id}) — {item.role}
+                      </span>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono font-bold text-[#9A4D00] underline shrink-0"
+                      >
+                        Pixabay ↗
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFF7ED] border-2 border-[#FF8F00]/40 p-3 space-y-1">
               <p className="font-black text-[#9A4D00]">Rujukan Materi Pembelajaran</p>
-              <p>
-                Buku Paket <strong>Informatika SMP Kelas VII</strong> (Kurikulum Merdeka, materi
-                Berpikir Komputasional &amp; Representasi Data Biner) serta adaptasi konsep{' '}
-                <em>CS Unplugged: Binary Numbers</em>.
-              </p>
+              <ul className="list-disc pl-4 space-y-1 text-xs">
+                <li>
+                  Wijanto, Maresha Caroline, dkk. (2021).{' '}
+                  <strong>Informatika untuk SMP Kelas VII</strong>. Pusat Kurikulum dan Perbukuan
+                  Kemendikbudristek. ISBN 978-602-244-428-2 (Jilid 1) / 978-602-244-427-5.
+                </li>
+                <li>
+                  Bell, Tim, Ian H. Witten, &amp; Mike Fellows.{' '}
+                  <a
+                    href="https://csunplugged.org/en/topics/binary-numbers/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold text-[#9A4D00] underline"
+                  >
+                    CS Unplugged: Binary Numbers
+                  </a>{' '}
+                  (Lisensi CC BY-NC-SA).
+                </li>
+              </ul>
             </div>
           </div>
 

@@ -1,27 +1,31 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 
-const outDir = path.resolve('docs', 'quality-control');
-fs.mkdirSync(outDir, { recursive: true });
+const qcDir = path.resolve('docs', 'quality-control');
+const finalDir = path.resolve('docs', 'final-product');
+fs.mkdirSync(qcDir, { recursive: true });
+fs.mkdirSync(finalDir, { recursive: true });
 
-// Peta kunci jawaban untuk menguji bank 10 soal acak secara otomatis
+// Peta kunci jawaban & kategori stratifikasi untuk menguji bank 10 soal acak
 const BANK_ANSWERS = {
-  'Nyalakan kartu wadah untuk mengemas 13 biji jambu!': { type: 'cards', bits: [1, 1, 0, 1], wrongBits: [0, 0, 0, 0] },
-  'Nyalakan kartu wadah untuk mengemas 9 biji jambu!': { type: 'cards', bits: [1, 0, 0, 1], wrongBits: [0, 1, 0, 0] },
-  'Nyalakan kartu wadah untuk mengemas 11 biji jambu!': { type: 'cards', bits: [1, 0, 1, 1], wrongBits: [0, 0, 0, 1] },
-  'Nyalakan kartu wadah untuk mengemas 14 biji jambu!': { type: 'cards', bits: [1, 1, 1, 0], wrongBits: [1, 0, 0, 0] },
-  'Berapa total jambu dari susunan kartu biner 0110?': { type: 'choice', right: '6', wrong: '8' },
-  'Berapa total jambu dari susunan kartu biner 1010?': { type: 'choice', right: '10', wrong: '6' },
-  'Berapa total jambu dari susunan kartu biner 1111?': { type: 'choice', right: '15', wrong: '11' },
-  'Berapa total jambu dari susunan kartu biner 0101?': { type: 'choice', right: '5', wrong: '3' },
+  'Nyalakan kartu wadah untuk mengemas 13 biji jambu!': { category: 'cards', type: 'cards', bits: [1, 1, 0, 1], wrongBits: [0, 0, 0, 0] },
+  'Nyalakan kartu wadah untuk mengemas 9 biji jambu!': { category: 'cards', type: 'cards', bits: [1, 0, 0, 1], wrongBits: [0, 1, 0, 0] },
+  'Nyalakan kartu wadah untuk mengemas 11 biji jambu!': { category: 'cards', type: 'cards', bits: [1, 0, 1, 1], wrongBits: [0, 0, 0, 1] },
+  'Nyalakan kartu wadah untuk mengemas 14 biji jambu!': { category: 'cards', type: 'cards', bits: [1, 1, 1, 0], wrongBits: [1, 0, 0, 0] },
+  'Berapa total jambu dari susunan kartu biner 0110?': { category: 'binary-to-decimal', type: 'choice', right: '6', wrong: '8' },
+  'Berapa total jambu dari susunan kartu biner 1010?': { category: 'binary-to-decimal', type: 'choice', right: '10', wrong: '6' },
+  'Berapa total jambu dari susunan kartu biner 1111?': { category: 'binary-to-decimal', type: 'choice', right: '15', wrong: '11' },
+  'Berapa total jambu dari susunan kartu biner 0101?': { category: 'binary-to-decimal', type: 'choice', right: '5', wrong: '3' },
   'Kode biner 1000 berarti saklar wadah mana saja yang menyala (ON = 1)?': {
+    category: 'switch-concept',
     type: 'choice',
     right: 'Boks (8)',
     wrong: 'Biji (1)',
   },
   'Jika hanya saklar Plastik (2) dan Biji (1) yang ON (0011), berapa total jambu?': {
+    category: 'switch-concept',
     type: 'choice',
     right: '3',
     wrong: '2',
@@ -52,15 +56,27 @@ async function answerCurrentQuestion(page, wantCorrect) {
 
   await page.locator('#quiz-check-btn').click();
   const statusText = await page.locator('[role="status"]').innerText();
-  return { prompt, statusText };
+  return { prompt, category: cfg.category, statusText };
 }
 
-async function runQuizSession(page, targetCorrectCount) {
+async function runQuizSession(page, targetCorrectCount, captureQuestionShot = null) {
   const prompts = [];
   for (let q = 0; q < 5; q += 1) {
+    if (captureQuestionShot && q === 0) {
+      await page.locator('#quiz-check-btn').waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: captureQuestionShot, fullPage: true });
+    }
     const wantCorrect = q < targetCorrectCount;
-    const { prompt, statusText } = await answerCurrentQuestion(page, wantCorrect);
-    prompts.push({ q: q + 1, prompt, wantCorrect, feedbackOk: wantCorrect ? statusText.includes('Tepat!') : statusText.includes('Belum tepat') });
+    const { prompt, category, statusText } = await answerCurrentQuestion(page, wantCorrect);
+    prompts.push({
+      q: q + 1,
+      category,
+      prompt,
+      wantCorrect,
+      feedbackOk: wantCorrect ? statusText.includes('Tepat!') : statusText.includes('Belum tepat'),
+    });
     if (q < 4) {
       await page.getByRole('button', { name: /Soal Berikutnya/i }).click();
     } else {
@@ -70,7 +86,14 @@ async function runQuizSession(page, targetCorrectCount) {
   await page.getByTestId('quiz-scoreboard').waitFor();
   const title = await page.getByTestId('scoreboard-title').innerText();
   const stars = await page.locator('[aria-label*="bintang"]').getAttribute('aria-label');
-  return { prompts, title, stars };
+
+  const counts = prompts.reduce((acc, p) => {
+    acc[p.category] = (acc[p.category] || 0) + 1;
+    return acc;
+  }, {});
+  const stratifiedOk = counts.cards === 2 && counts['binary-to-decimal'] === 2 && counts['switch-concept'] === 1;
+
+  return { prompts, title, stars, counts, stratifiedOk };
 }
 
 function relativeLuminance([r, g, b]) {
@@ -99,7 +122,6 @@ const previewServer = await preview({
 });
 const baseUrl = previewServer.resolvedUrls?.local?.[0] || 'http://localhost:4181/';
 
-// Browser TANPA flag --autoplay-policy agar menguji kebijakan autoplay browser nyata!
 const browser = await chromium.launch();
 
 const report = {
@@ -108,6 +130,7 @@ const report = {
   responsive: [],
   accessibility: {},
   offlinePwa: {},
+  crossBrowser: {},
   productionComparison: {},
   localErrors: { consoleErrors: [], pageErrors: [], failedRequests: [], unhandledRejections: 0 },
 };
@@ -146,12 +169,10 @@ try {
         muted: btn?.getAttribute('data-muted'),
         audioActive: btn?.getAttribute('data-audio-active'),
         ctxState: btn?.getAttribute('data-context-state'),
-        ariaLabel: btn?.getAttribute('aria-label'),
         smStatus: window.__soundManager.getStatus(),
       };
     });
 
-    // Klik tombol "Mulai Sekarang" sebagai interaksi pengguna pertama di sesi baru
     await page.locator('#start-btn').click();
     await page.waitForURL('**/aturan');
     await page.waitForTimeout(450);
@@ -170,8 +191,7 @@ try {
       };
     });
 
-    // Uji kepatuhan preferensi mute di localStorage setelah reload
-    await page.locator('#audio-mute-btn').click(); // Set muted=true
+    await page.locator('#audio-mute-btn').click();
     await page.waitForTimeout(120);
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.locator('.landing-root[data-ready="true"]').waitFor({ timeout: 15000 });
@@ -213,7 +233,7 @@ try {
   }
 
   // =========================================================================
-  // 2. TAHAP 2: Functional Testing Lengkap (Lokal)
+  // 2. TAHAP 2 & 6: Functional Testing + Clean Final Product Screenshots (1366x768)
   // =========================================================================
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
@@ -223,29 +243,39 @@ try {
       if (m.type() === 'error') report.localErrors.consoleErrors.push(m.text());
     });
 
-    // Landing + Kredit modal
+    // Beranda (01-beranda.png) & Modal Kredit (07-kredit-dan-referensi.png)
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.locator('.landing-root[data-ready="true"]').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(finalDir, '01-beranda.png') });
+
     await page.locator('#credits-btn').click();
     await page.locator('[role="dialog"]').waitFor();
+    await page.waitForTimeout(250);
     const creditsText = await page.locator('[role="dialog"]').innerText();
-    await page.screenshot({ path: path.join(outDir, '01-landing-credits-desktop.png') });
+    await page.screenshot({ path: path.join(finalDir, '07-kredit-dan-referensi.png') });
+    await page.locator('details summary').click();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(qcDir, '01-landing-credits-desktop.png') });
     await page.locator('#credits-close-btn').click();
     await page.locator('[role="dialog"]').waitFor({ state: 'detached' });
 
     await page.locator('#start-btn').click();
     await page.waitForURL('**/aturan');
 
-    // Layar 2: Sub-langkah 1 -> 2 -> 3 -> /simulasi
+    // Layar 2: Pengenalan Materi (02-pengenalan-materi.png)
     await page.locator('#next-step-btn').click();
     await page.locator('#step2-heading').waitFor();
-    await page.screenshot({ path: path.join(outDir, '02-rules-step2-desktop.png') });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(finalDir, '02-pengenalan-materi.png'), fullPage: true });
+    await page.screenshot({ path: path.join(qcDir, '02-rules-step2-desktop.png') });
     await page.locator('#next-step-btn').click();
     await page.locator('#toggle-demo-btn').click();
     await page.locator('#next-step-btn').click();
     await page.waitForURL('**/simulasi');
 
-    // Layar 3: Uji angka 1..8, Jeda/Lanjut, Ulangi Animasi, label Zona 2 penuh
+    // Layar 3: Simulasi Angka 1..8, Jeda/Lanjut, Replay
     const simResults = {};
     const expectedBins = {
       1: '0001', 2: '0010', 3: '0011', 4: '0100',
@@ -263,20 +293,22 @@ try {
     await page.getByRole('button', { name: 'Pilih angka 5' }).click();
     await page.locator('#toggle-autoplay-btn').click(); // Jeda
     const pausedLabel = await page.locator('#toggle-autoplay-btn').innerText();
-    await page.waitForTimeout(1600);
+    await page.waitForTimeout(1550);
     const captionWhilePaused = await page.getByTestId('step-caption').innerText();
     await page.locator('#toggle-autoplay-btn').click(); // Lanjut
     const zone2BadgeText = await page.locator('main').innerText();
     await page.locator('#manual-next-btn').click();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(outDir, '03-simulation-desktop.png') });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(finalDir, '03-simulasi-pengemasan.png'), fullPage: true });
+    await page.screenshot({ path: path.join(qcDir, '03-simulation-desktop.png') });
     await page.locator('#replay-sim-btn').click();
     const afterReplayCaption = await page.getByTestId('step-caption').innerText();
 
     await page.locator('#sim-finish-btn').click();
     await page.waitForURL('**/sandbox');
 
-    // Layar 4: Uji SELURUH 16 kombinasi biner 0000..1111 (0..15)
+    // Layar 4: Ruang Simulasi Bebas (semua 16 kombinasi 0000..1111)
     const sandbox16 = [];
     const cards = [
       page.getByRole('button', { name: CARD_NAMES[0] }),
@@ -295,19 +327,27 @@ try {
       const ok = summary.includes(binCode) && summary.includes(`${dec} jambu`);
       sandbox16.push({ dec, binCode, ok });
       if (dec === 11) {
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(250);
-        await page.screenshot({ path: path.join(outDir, '04-sandbox-1011-desktop.png') });
+        await page.screenshot({ path: path.join(finalDir, '04-ruang-simulasi-bebas.png'), fullPage: true });
+        await page.screenshot({ path: path.join(qcDir, '04-sandbox-1011-desktop.png') });
       }
     }
     await page.locator('#sandbox-reset-btn').click();
 
-    // Layar 5: Uji Kuis 5/5 (Lulus), 4/5 (Lulus parsial), 2/5 (Gagal/Retry), & bank soal acak
+    // Layar 5: Kuis acak terstratifikasi (5/5, 4/5, 2/5)
     await page.locator('#sandbox-quiz-btn').click();
     await page.waitForURL('**/kuis');
 
-    const runPassAll = await runQuizSession(page, 5);
+    const runPassAll = await runQuizSession(
+      page,
+      5,
+      path.join(finalDir, '05-tantangan-kuis.png')
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(450);
-    await page.screenshot({ path: path.join(outDir, '05-quiz-score-5of5.png') });
+    await page.screenshot({ path: path.join(finalDir, '06-papan-skor-akhir.png'), fullPage: true });
+    await page.screenshot({ path: path.join(qcDir, '05-quiz-score-5of5.png') });
 
     await page.locator('#quiz-replay-btn').click();
     const runPassPartial = await runQuizSession(page, 4);
@@ -315,9 +355,8 @@ try {
     await page.locator('#quiz-replay-btn').click();
     const runFailRetry = await runQuizSession(page, 2);
     await page.waitForTimeout(450);
-    await page.screenshot({ path: path.join(outDir, '06-quiz-score-retry.png') });
+    await page.screenshot({ path: path.join(qcDir, '06-quiz-score-retry.png') });
 
-    // Pastikan bank soal acak menghasilkan susunan/soal yang berbeda minimal antar sesi
     const set1 = runPassAll.prompts.map((p) => p.prompt).join('|');
     const set2 = runPassPartial.prompts.map((p) => p.prompt).join('|');
     const set3 = runFailRetry.prompts.map((p) => p.prompt).join('|');
@@ -327,22 +366,30 @@ try {
     await page.waitForURL(baseUrl);
 
     report.functional = {
-      creditsModalOk: creditsText.includes('SIL Open Font License') && creditsText.includes('Informatika SMP Kelas VII'),
+      creditsModalOk:
+        creditsText.includes('SIL OFL 1.1') &&
+        creditsText.includes('978-602-244-428-2') &&
+        creditsText.includes('Pixabay Content License') &&
+        creditsText.includes('Ilustrasi SVG dikembangkan oleh Putu Agus Sumerta Yasa'),
       simNumbers1to8Ok: Object.values(simResults).every(Boolean),
       simPauseResumeOk: pausedLabel.includes('Lanjut') && captionWhilePaused.includes('Langkah 1'),
-      simZone2FullLabelOk: zone2BadgeText.includes('Boks') && zone2BadgeText.includes('Kantong') && zone2BadgeText.includes('Plastik') && !zone2BadgeText.includes('0B •'),
+      simZone2FullLabelOk:
+        zone2BadgeText.includes('Boks') &&
+        zone2BadgeText.includes('Kantong') &&
+        zone2BadgeText.includes('Plastik') &&
+        !zone2BadgeText.includes('0B •'),
       simReplayOk: afterReplayCaption.includes('Langkah 1'),
       sandboxAll16Ok: sandbox16.every((s) => s.ok),
       quiz5of5Ok: runPassAll.title === 'Skor: 5/5 - LULUS MISI!' && runPassAll.stars === 'Skor 5 dari 5 bintang',
       quiz4of5Ok: runPassPartial.title === 'Skor: 4/5 - LULUS MISI!' && runPassPartial.prompts[4].feedbackOk,
       quiz2of5Ok: runFailRetry.title === 'Skor: 2/5 - AYO COBA LAGI!',
+      quizStratifiedAll3SessionsOk:
+        runPassAll.stratifiedOk && runPassPartial.stratifiedOk && runFailRetry.stratifiedOk,
       randomizationObserved,
       finishBackHomeOk: page.url() === baseUrl,
     };
 
-    // Uji kontras warna WCAG AA tombol utama, tombol hijau, ON badge, dan angka 0 papan rumus
-    await page.goto(`${baseUrl}sandbox`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: CARD_NAMES[0] }).click();
+    // Kontras warna WCAG AA
     await page.goto(`${baseUrl}design-system`, { waitUntil: 'networkidle' });
     const contrastMetrics = await page.evaluate(() => {
       const btnPrimary = Array.from(document.querySelectorAll('#buttons button')).find((b) =>
@@ -366,9 +413,9 @@ try {
       };
     });
 
-    // Uji keyboard Tab & Enter + mode muted di /sandbox
+    // Aksesibilitas Keyboard Tab & Enter dalam mode mute
     await page.goto(`${baseUrl}sandbox`, { waitUntil: 'networkidle' });
-    await page.locator('#audio-mute-btn').click(); // Pastikan muted
+    await page.locator('#audio-mute-btn').click();
     await page.getByRole('button', { name: CARD_NAMES[0] }).focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(100);
@@ -386,7 +433,7 @@ try {
   }
 
   // =========================================================================
-  // 3. TAHAP 3: Responsive Testing (6 Viewport) + Mobile Screenshots
+  // 3. TAHAP 3: Responsive Testing (6 Viewport x 5 Rute)
   // =========================================================================
   const viewports = [
     { name: '1920x1080', width: 1920, height: 1080 },
@@ -406,7 +453,7 @@ try {
       if (r === '/') {
         await page.locator('.landing-root[data-ready="true"]').waitFor({ timeout: 15000 });
       }
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(200);
       const check = await page.evaluate((routePath) => {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
@@ -431,19 +478,22 @@ try {
 
       report.responsive.push({ viewport: vp.name, route: r, ...check });
 
-      if (vp.name === '390x844' && (r === '/' || r === '/sandbox' || r === '/kuis')) {
-        const fname = r === '/' ? '07-mobile-390-landing.png' : r === '/sandbox' ? '08-mobile-390-sandbox.png' : '09-mobile-390-kuis.png';
-        await page.screenshot({ path: path.join(outDir, fname), fullPage: r !== '/' });
-      }
-      if (vp.name === '1366x768' && r === '/') {
-        await page.screenshot({ path: path.join(outDir, '10-desktop-1366-landing.png') });
+      if (vp.name === '390x844' && r === '/') {
+        await page.screenshot({ path: path.join(finalDir, '08-tampilan-mobile.png') });
+        await page.screenshot({ path: path.join(qcDir, '07-mobile-390-landing.png') });
+      } else if (vp.name === '390x844' && r === '/sandbox') {
+        await page.screenshot({ path: path.join(qcDir, '08-mobile-390-sandbox.png'), fullPage: true });
+      } else if (vp.name === '390x844' && r === '/kuis') {
+        await page.screenshot({ path: path.join(qcDir, '09-mobile-390-kuis.png'), fullPage: true });
+      } else if (vp.name === '1366x768' && r === '/') {
+        await page.screenshot({ path: path.join(qcDir, '10-desktop-1366-landing.png') });
       }
     }
     await ctx.close();
   }
 
   // =========================================================================
-  // 4. Uji Mode Offline Nyata via PWA Service Worker (context.setOffline(true))
+  // 4. TAHAP 5: Uji Mode Offline PWA Lengkap (5 Rute + Font + Gambar + Audio)
   // =========================================================================
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
@@ -458,30 +508,119 @@ try {
       return Boolean(reg && reg.active);
     });
 
-    let offlineRoutesOk = false;
+    const offlineRouteStatus = {};
+    let offlineResourcesOk = false;
     let offlineError = null;
+
     if (swRegistered) {
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1000);
       await ctx.setOffline(true);
       try {
+        // Uji seluruh 5 rute utama offline + cek gambar, font, SVG, & audio cache
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.landing-root').waitFor({ timeout: 5000 });
+        const homeOffline = await page.evaluate(async () => {
+          await document.fonts.ready;
+          const imgsOk = Array.from(document.querySelectorAll('img')).every(
+            (img) => img.complete && img.naturalWidth > 0
+          );
+          const svgsOk = document.querySelectorAll('svg').length >= 4;
+          const fontsLoaded = Array.from(document.fonts)
+            .filter((f) => f.status === 'loaded')
+            .map((f) => f.family.replace(/['"]/g, ''));
+          const audioRes = await Promise.all([
+            fetch('/sounds/click-start.mp3').then((r) => r.ok),
+            fetch('/sounds/music-game-loop.mp3').then((r) => r.ok),
+            fetch('/sounds/answer-correct.mp3').then((r) => r.ok),
+          ]);
+          return {
+            imgsOk,
+            svgsOk,
+            hasDela: fontsLoaded.includes('Dela Gothic'),
+            hasNunito: fontsLoaded.includes('Nunito'),
+            audioCached: audioRes.every(Boolean),
+          };
+        });
+        offlineRouteStatus['/'] = homeOffline.imgsOk && homeOffline.svgsOk;
+        offlineResourcesOk =
+          homeOffline.imgsOk &&
+          homeOffline.svgsOk &&
+          homeOffline.hasDela &&
+          homeOffline.hasNunito &&
+          homeOffline.audioCached;
+
+        await page.goto(`${baseUrl}aturan`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#step1-heading').waitFor({ timeout: 5000 });
+        offlineRouteStatus['/aturan'] = true;
+
+        await page.goto(`${baseUrl}simulasi`, { waitUntil: 'domcontentloaded' });
+        await page.getByRole('heading', { name: 'Simulasi Kemas Bertahap' }).waitFor({ timeout: 5000 });
+        offlineRouteStatus['/simulasi'] = true;
+
         await page.goto(`${baseUrl}sandbox`, { waitUntil: 'domcontentloaded' });
         await page.getByRole('heading', { name: 'Ruang Simulasi Bebas' }).waitFor({ timeout: 5000 });
+        offlineRouteStatus['/sandbox'] = true;
+
         await page.goto(`${baseUrl}kuis`, { waitUntil: 'domcontentloaded' });
         await page.getByText('Tahap 4/4 - Tantangan Kuis').waitFor({ timeout: 5000 });
-        offlineRoutesOk = true;
+        offlineRouteStatus['/kuis'] = true;
       } catch (err) {
         offlineError = err.message;
       }
       await ctx.setOffline(false);
     }
-    report.offlinePwa = { swRegistered, offlineRoutesOk, offlineError };
+
+    report.offlinePwa = {
+      swRegistered,
+      offlineRouteStatus,
+      offlineAll5RoutesOk:
+        Object.keys(offlineRouteStatus).length === 5 && Object.values(offlineRouteStatus).every(Boolean),
+      offlineResourcesOk,
+      offlineError,
+    };
     await ctx.close();
   }
 
   // =========================================================================
-  // 5. Uji Versi Production Live (https://belajarbiner.sumestawsome.xyz)
+  // 5. Cross-Browser Smoke Check (Firefox & WebKit jika tersedia di mesin)
+  // =========================================================================
+  for (const [name, engine] of [
+    ['firefox', firefox],
+    ['webkit', webkit],
+  ]) {
+    try {
+      const b = await engine.launch();
+      try {
+        const c = await b.newContext({ viewport: { width: 1366, height: 768 } });
+        const p = await c.newPage();
+        const errs = [];
+        p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(baseUrl, { waitUntil: 'networkidle' });
+        await p.locator('.landing-root[data-ready="true"]').waitFor({ timeout: 15000 });
+        await p.locator('#start-btn').click();
+        await p.waitForURL('**/aturan');
+        await p.goto(`${baseUrl}sandbox`, { waitUntil: 'networkidle' });
+        await p.getByRole('button', { name: CARD_NAMES[0] }).click();
+        const sum = await p.getByTestId('sandbox-live-summary').innerText();
+        report.crossBrowser[name] = {
+          tested: true,
+          navigatedAndSandboxOk: sum.includes('1000') && sum.includes('8 jambu'),
+          pageErrorsCount: errs.length,
+        };
+        await c.close();
+      } finally {
+        await b.close();
+      }
+    } catch (err) {
+      report.crossBrowser[name] = {
+        tested: false,
+        reason: err.message.split('\n')[0],
+      };
+    }
+  }
+
+  // =========================================================================
+  // 6. Cek Production Live (https://belajarbiner.sumestawsome.xyz)
   // =========================================================================
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
@@ -505,13 +644,12 @@ try {
         audioMutedAttr: document.getElementById('audio-mute-btn')?.getAttribute('data-muted'),
         smStatus: window.__soundManager?.getStatus() || null,
       }));
-      await page.screenshot({ path: path.join(outDir, '11-production-live-desktop.png') });
+      await page.screenshot({ path: path.join(qcDir, '11-production-live-desktop.png') });
       report.productionComparison = {
         reachable: true,
         httpStatus: resp?.status(),
         prodState,
         prodConsoleErrorsCount: prodConsoleErrors.length,
-        prodConsoleErrors: prodConsoleErrors.slice(0, 5),
       };
     } catch (err) {
       report.productionComparison = { reachable: false, error: err.message };
@@ -537,7 +675,8 @@ try {
     report.accessibility.keyboardEnterWorkedWhileMuted &&
     responsiveClean &&
     report.offlinePwa.swRegistered &&
-    report.offlinePwa.offlineRoutesOk &&
+    report.offlinePwa.offlineAll5RoutesOk &&
+    report.offlinePwa.offlineResourcesOk &&
     report.localErrors.consoleErrors.length === 0 &&
     report.localErrors.pageErrors.length === 0 &&
     report.localErrors.unhandledRejections === 0;

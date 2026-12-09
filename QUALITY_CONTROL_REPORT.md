@@ -1,182 +1,226 @@
-# Laporan Quality Control & Pengujian Produksi Media Pembelajaran
+# Laporan Quality Control & Finalisasi Produk Media Pembelajaran
 
 - **Nama Produk:** Tantangan Kartu Biner 4-Bit (*Misi Kemas Jambu*)
-- **URL Production:** `https://belajarbiner.sumestawsome.xyz`
+- **Domain Production:** `https://belajarbiner.sumestawsome.xyz`
 - **Sasaran Pengguna:** Peserta didik kelas VII SMP Negeri 4 Singaraja (usia 12–13 tahun)
-- **Tujuan Pembelajaran:** Memahami konsep bilangan biner 4-bit dan konversinya ke desimal dengan ketuntasan minimal 4 dari 5 soal benar
-- **Tanggal Audit:** 9 Desember 2026
+- **Tujuan Pembelajaran:**
+  1. Menjelaskan arti angka `0` dan `1` serta nilai tempat `8`, `4`, `2`, dan `1` melalui analogi pengemasan jambu ke dalam wadah.
+  2. Mengonversi bilangan biner 4-bit ke bilangan desimal dengan indikator ketuntasan minimal **4 dari 5 soal benar**.
+  3. Menyusun kombinasi empat kartu saklar biner untuk membentuk angka desimal dalam rentang `0–15`.
+- **Basis Kode:** Commit dasar `a529bf7` + finalisasi lokal (`QUALITY_CONTROL_REPORT.md`, `docs/ASSET_CREDITS.md`, `QuizPage.jsx` stratifikasi soal, `LandingPage.jsx` modal kredit terperinci, `vite.config.js` `cleanupOutdatedCaches`, dan arsip `reference-assets/audio-original/`)
 - **Lingkungan Pengujian:**
-  - **Build Lokal (Setelah Perbaikan):** Vite `v8.4.1` + React `19.3.1` + Tailwind CSS `v4.3.5` + `vite-plugin-pwa`, dijalankan melalui `vite preview` (`http://localhost:4181`) dengan Chromium via pustaka `playwright` v1.65.2 (`npm test` -> `test-qc.mjs`).
-  - **Production Live:** `https://belajarbiner.sumestawsome.xyz/` diakses langsung melalui Chromium.
-  - **Catatan Alat Uji:** Server *Playwright MCP* tidak terdaftar pada konfigurasi MCP sesi ini, sehingga seluruh pengujian browser nyata dilakukan langsung menggunakan runner `playwright` (Chromium) di workspace proyek.
+  - **Build Lokal Final:** Vite `v8.4.1` + React + Tailwind CSS + `vite-plugin-pwa`, dijalankan lewat `vite preview` (`http://localhost:4181`) dengan Chromium (`playwright` v1.65.2) via `npm test` (`node test-qc.mjs`).
+  - **Production Live:** `https://belajarbiner.sumestawsome.xyz/` diakses langsung melalui Chromium (`HTTP 200`, namun masih melayani build lama sebelum finalisasi di-deploy).
+  - **Catatan Alat Uji:** *Playwright MCP Server* tidak terpasang pada konfigurasi MCP sesi ini, sehingga seluruh pengujian browser nyata dijalankan melalui runner lokal `playwright`. Eksekusi tambahan pada `firefox` dan `webkit` gagal diluncurkan karena binary browser tersebut tidak terpasang di lingkungan Windows saat ini (`Executable doesn't exist`).
 
 ---
 
-## 1. Ringkasan Kondisi Awal Website
+## 1. Ringkasan Kondisi Awal vs Kondisi Build Lokal Terkini
 
-1. **Perbedaan antara Workspace Lokal dan Production Live (`https://belajarbiner.sumestawsome.xyz`):**
-   - Versi production live masih menjalankan build lama (sebelum perbaikan bug audio lanjutan, tombol **Kredit**, bundel font luring, maupun pengacakan 10 soal kuis). Terbukti dari pemeriksaan live bahwa `#credits-btn` belum ada, `data-audio-active` belum ada, dan ikon speaker menampilkan status aktif (`data-muted="false"`) padahal `AudioContext` dalam keadaan `suspended` (`ambientLoopActive: false`, `gameBgmActive: false`).
-2. **Kondisi Kode Lokal Sebelum Audit Akhir:**
-   - Terdapat perubahan lanjutan yang sempat tertunda: aset PNG beranda sudah dipindahkan ke `src/assets/`, tetapi `LandingPage.jsx` masih mengimpor `../../assets/*.png` yang tidak lagi ada.
-   - `package.json` memiliki skrip `"test": "node test-visual.mjs"` yang merujuk file uji statis lama (`index.html` via `file://`).
-   - Tombol kontrol audio `#audio-mute-btn` pada halaman permainan menggunakan posisi `fixed bottom-4 left-4` yang pada pemeriksaan visual mobile (`390×844`) menutupi label tombol `OFF` pada kartu **Plastik (2)**.
-   - Kontras tombol primer `#FF8F00` dan tombol hijau `#22C55E` masih memakai teks putih (rasio kontras < `4.5:1`), serta label Zona 2 simulasi memakai singkatan `0B • 0K • 0P`.
-
----
-
-## 2. Akar Permasalahan Bug Musik
-
-Berdasarkan inspeksi kode aktual pada `src/utils/soundManager.js`, `src/components/AudioControlButton.jsx`, `src/App.jsx`, dan `src/pages/LandingPage.jsx`:
-
-1. **Ketidaksinkronan Indikator Tombol Musik dengan Status Audio Sebenarnya:**
-   `AudioControlButton.jsx` sebelumnya hanya membaca `status.muted` dari `localStorage` (`false` secara bawaan). Ketika browser memblokir *autoplay* pada kunjungan pertama tanpa riwayat interaksi (`AudioContext.state === 'suspended'`), `AudioControlButton` tetap menampilkan ikon speaker aktif (`Volume2`) meski `ambientLoopNode` maupun `gameBgmNode` belum memutar suara sama sekali.
-2. **Event Aktivasi Gestur & Penguncian Stream Asinkron:**
-   - `attachUnlockListeners()` sebelumnya hanya memantau `pointerdown` dan `keydown`. Di sebagian kebijakan browser yang lebih ketat, `pointerdown` belum selalu dianggap aktivasi user penuh dibanding `click` / `touchend`, sehingga audio baru aktif setelah pengguna mengeklik `#audio-mute-btn` dua kali (mematikan lalu menghidupkan kembali).
-   - Selain itu, `toggleMute()` langsung membalik `muted` menjadi `true` pada klik pertama meskipun masalah sebenarnya hanyalah `AudioContext` yang masih `suspended`.
-   - `startLandingStreams()` dan `startGameBgmStream()` tidak memanggil `this.notify()` setelah `AudioBufferSourceNode` dibuat di dalam promise asinkron, dan belum memiliki lock `ambientStarting` / `gameBgmStarting` untuk mencegah antrean ganda saat `RouteMetaSync` dan handler klik memanggil `enterGameMode()` berdekatan.
+1. **Status Production Live (`https://belajarbiner.sumestawsome.xyz/`):**
+   - Dapat diakses (`HTTP 200`) dengan `0` console error pada beranda awal, namun **belum diperbarui** sejak sebelum perbaikan audit akhir (masih tanpa `#credits-btn`, tanpa atribut `data-audio-active`, dan tanpa perbaikan bug musik/stratifikasi kuis terbaru).
+2. **Perbaikan yang Telah Terverifikasi Utuh pada Build Lokal Final (`dist/`):**
+   - Bug musik latar & sinkronisasi tombol speaker pada sesi browser baru.
+   - Path impor aset gambar latar `src/assets/*.png` (`npm run build` sukses dalam `793ms`).
+   - Kontras WCAG AA tombol primer (`#2B1400` di atas `#FF8F00`), tombol hijau, bar `ON`, serta angka `0` papan rumus.
+   - Keterbacaan teks minimal `12px`, penghapusan `<text>` kecil di dalam SVG `Boks` dan `Kantong`, arah urutan mobile `8 -> 1` pada `/aturan`, dan label penuh `Boks • Kantong • Plastik` pada Zona 2 `/simulasi`.
+   - Font bundel lokal (`Dela Gothic One`, `@fontsource/nunito`, `@fontsource/jetbrains-mono`), tanpa tautan Google Fonts eksternal.
+   - `MotionConfig reducedMotion="user"` di `src/App.jsx`, tombol **Jeda / Lanjut** di `/simulasi`, kontrol audio `inline` di header agar bebas overlap di layar HP.
+   - Modal **Kredit & Rujukan Materi** dengan inventaris lengkap 11 audio Pixabay, atribusi SVG berbantuan AI generatif, lisensi tipografi OFL, dan bibliografi buku Kemendikbudristek 2021 + *CS Unplugged*.
+   - Bank 10 soal kuis dengan **pengacakan terstratifikasi** menjadi 5 soal setiap sesi (`2` susun kartu `>= 9`, `2` konversi biner -> desimal, `1` konsep saklar `ON/OFF`).
+   - Pemindahan arsip audio asli `public/sounds_download_name_asli/` ke `reference-assets/audio-original/` (dikecualikan dari `dist/`, precache PWA, dan Git).
+   - Dukungan offline PWA dengan `cleanupOutdatedCaches: true` & `navigateFallback: '/index.html'`.
 
 ---
 
-## 3. Daftar File dan Kode yang Diperbaiki
+## 2. Akar Permasalahan Bug Musik & Daftar Perbaikan Kode
 
-| File | Ringkasan Perbaikan |
+### A. Akar Permasalahan Bug Musik Awal
+1. `AudioControlButton.jsx` sebelumnya hanya membaca status `muted` dari `localStorage`, sehingga pada sesi baru saat `AudioContext.state === 'suspended'` akibat kebijakan *autoplay* browser, ikon speaker tetap tampak aktif (`Volume2`) meski `ambientLoopNode` dan `gameBgmNode` belum berbunyi.
+2. `attachUnlockListeners()` sebelumnya belum memantau `click` dan `touchend` bersamaan dengan `pointerdown`/`keydown`, serta `toggleMute()` langsung membalik `muted` menjadi `true` pada klik pertama padahal konteks audio hanya sedang `suspended`.
+3. Promise pembuatan `AudioBufferSourceNode` pada stream ambient dan BGM game belum memakai lock (`ambientStarting` / `gameBgmStarting`) dan `this.notify()` setelah node berjalan.
+
+### B. Ringkasan Berkas Kode & Dokumentasi yang Diperbarui
+| File | Ringkasan Perubahan |
 | :--- | :--- |
-| [src/utils/soundManager.js](file:///d:/Download/tantangan-biner/src/utils/soundManager.js) | Menambahkan listener aktivasi `click`, `touchend`, `pointerdown`, `keydown`; menambahkan handler `ctx.onstatechange`; memanggil `this.notify()` saat stream aktif; menambah flag pengunci `ambientStarting` & `gameBgmStarting` agar BGM tidak ganda; memastikan `toggleMute()` saat `suspended` mengaktifkan audio terlebih dulu; membungkus promise audio dalam `.catch()` aman (nol *unhandled rejection*); menghormati status `muted` dari `localStorage`. |
-| [src/components/AudioControlButton.jsx](file:///d:/Download/tantangan-biner/src/components/AudioControlButton.jsx) | Menyelaraskan ikon `VolumeX`/`Volume2`, `aria-label`, `aria-pressed`, dan atribut `data-audio-active` + `data-context-state` dengan status nyata `AudioContext`; menambah varian `inline` di header halaman belajar agar bebas overlap di mobile. |
-| [src/pages/LandingPage.jsx](file:///d:/Download/tantangan-biner/src/pages/LandingPage.jsx) | Memperbaiki path impor gambar latar ke `../assets/*.png`; menambahkan tombol **Kredit** (`#credits-btn`) dan modal **Kredit & Rujukan Materi** (lisensi font OFL, keterangan aset, rujukan Informatika SMP Kelas VII & *CS Unplugged*). |
-| [src/App.jsx](file:///d:/Download/tantangan-biner/src/App.jsx) | Mengubah `<MotionConfig reducedMotion="user">` agar menghormati preferensi aksesibilitas OS. |
-| [src/pages/RulesIntroPage.jsx](file:///d:/Download/tantangan-biner/src/pages/RulesIntroPage.jsx) | Memperbaiki arah badge urutan mobile menjadi konsisten `8 Boks ← ×2 4 Kantong ← ×2 2 Plastik ← ×2 1 Biji`; memperjelas label `1 biji jambu satuan`; menaruh `<AudioControlButton inline />` di header. |
-| [src/pages/SimulationPage.jsx](file:///d:/Download/tantangan-biner/src/pages/SimulationPage.jsx) | Menambahkan tombol **Jeda / Lanjut** (`#toggle-autoplay-btn`); mengubah singkatan Zona 2 menjadi `Boks • Kantong • Plastik`; menaikkan label wadah dari `11px` ke `12px`; memindahkan kontrol audio ke header. |
-| [src/pages/SandboxPage.jsx](file:///d:/Download/tantangan-biner/src/pages/SandboxPage.jsx) | Memindahkan `<AudioControlButton inline />` ke sticky header agar tidak menutupi kartu wadah pada mobile. |
-| [src/pages/QuizPage.jsx](file:///d:/Download/tantangan-biner/src/pages/QuizPage.jsx) | Memperluas bank soal menjadi 10 soal (konsep saklar ON/OFF, biner→desimal, dan menyusun kartu angka ≥ 9) serta mengacak 5 soal tiap sesi dan saat **Main Lagi** ditekan; memindahkan `<AudioControlButton inline />` ke header. |
-| [src/components/ui/Button.jsx](file:///d:/Download/tantangan-biner/src/components/ui/Button.jsx), [IconButton.jsx](file:///d:/Download/tantangan-biner/src/components/ui/IconButton.jsx), [ContainerCard.jsx](file:///d:/Download/tantangan-biner/src/components/ui/ContainerCard.jsx), [FormulaBoard.jsx](file:///d:/Download/tantangan-biner/src/components/ui/FormulaBoard.jsx), [FeedbackBanner.jsx](file:///d:/Download/tantangan-biner/src/components/ui/FeedbackBanner.jsx), [Badge.jsx](file:///d:/Download/tantangan-biner/src/components/ui/Badge.jsx), [BinaryDigit.jsx](file:///d:/Download/tantangan-biner/src/components/ui/BinaryDigit.jsx), [Text.jsx](file:///d:/Download/tantangan-biner/src/components/ui/Text.jsx), [Divider.jsx](file:///d:/Download/tantangan-biner/src/components/ui/Divider.jsx) | Meningkatkan kontras warna teks `#2B1400` pada tombol `#FF8F00`/`#22C55E` dan bar `ON`, menggelapkan `0` nonaktif papan rumus ke `#64748B`, menaikkan ukuran teks kartu minimum ke `12px–16px`, serta menghapus `<text>` kecil di dalam SVG `Boks` dan `Kantong`. |
-| [index.html](file:///d:/Download/tantangan-biner/index.html), [src/main.jsx](file:///d:/Download/tantangan-biner/src/main.jsx), [vite.config.js](file:///d:/Download/tantangan-biner/vite.config.js), [package.json](file:///d:/Download/tantangan-biner/package.json) | Memasang `@fontsource/nunito` dan `@fontsource/jetbrains-mono` luring, menghapus link Google Fonts eksternal, mengonfigurasi `vite-plugin-pwa` (Workbox pre-cache 52 aset, batas 5 MiB, `navigateFallback: '/index.html'`), dan mengganti `npm test` ke `node test-qc.mjs`. |
+| [src/utils/soundManager.js](file:///d:/Download/tantangan-biner/src/utils/soundManager.js) | Aktivasi gestur (`click`, `touchend`, `pointerdown`, `keydown`), `ctx.onstatechange`, lock anti-duplikasi BGM, `toggleMute()` aman saat `suspended`, penanganan `.catch()` tanpa *unhandled rejection*, dan kepatuhan preferensi bisu `localStorage`. |
+| [src/components/AudioControlButton.jsx](file:///d:/Download/tantangan-biner/src/components/AudioControlButton.jsx) | Sinkronisasi status ikon & atribut `data-audio-active`/`data-context-state` dengan kondisi nyata `AudioContext`; varian `inline` pada header halaman belajar. |
+| [src/pages/LandingPage.jsx](file:///d:/Download/tantangan-biner/src/pages/LandingPage.jsx) | Perbaikan impor `../assets/*.png` dan Modal **Kredit & Rujukan Materi** yang memuat 11 rincian kredit audio Pixabay (`<details>`), keterangan SVG berbantuan AI oleh Putu Agus Sumerta Yasa, konfirmasi PNG, lisensi SIL OFL 1.1, serta bibliografi lengkap. |
+| [src/pages/QuizPage.jsx](file:///d:/Download/tantangan-biner/src/pages/QuizPage.jsx) | Penambahan `category` pada bank 10 soal dan pembaruan `pickSessionQuestions()` dengan **pengacakan terstratifikasi** (`2` kartu + `2` biner->desimal + `1` konsep saklar). |
+| [vite.config.js](file:///d:/Download/tantangan-biner/vite.config.js), [.gitignore](file:///d:/Download/tantangan-biner/.gitignore) | Penambahan `cleanupOutdatedCaches: true` pada Workbox PWA dan pengabaian folder `reference-assets/` di Git. |
+| [docs/ASSET_CREDITS.md](file:///d:/Download/tantangan-biner/docs/ASSET_CREDITS.md) | Inventaris menyeluruh 12 berkas audio Pixabay (SHA-256), aset visual, tipografi, bibliografi, dan daftar konfirmasi terbuka pengembang. |
+| [test-qc.mjs](file:///d:/Download/tantangan-biner/test-qc.mjs) | Regresi penuh: stratifikasi 3 sesi kuis, offline PWA seluruh 5 rute + cache aset, cek `firefox`/`webkit`, perbandingan production live, dan tangkapan layar `docs/final-product/`. |
 
 ---
 
-## 4. Hasil Functional Testing
+## 3. Ringkasan Verifikasi Aset, Referensi, & Lisensi (Indikator A.4)
 
-Pengujian fungsional dilakukan melalui Chromium pada build lokal (`npm run build` sukses dalam `812ms` + PWA pre-cache `52 entries / 9284.41 KiB`) dengan hasil seluruh pengujian lolos:
-
-| Fitur / Alur Uji | Hasil (Build Lokal) | Perbandingan Versi Production (`https://belajarbiner.sumestawsome.xyz`) |
-| :--- | :--- | :--- |
-| Beranda (`/`) & Modal Kredit | **PASS** — Seluruh lapisan muncul halus; tombol **Kredit** membuka dan menutup modal rujukan dengan benar. | Production memuat HTTP 200 tanpa error console, namun **belum** memiliki tombol Kredit maupun bundel luring terbaru. |
-| Tombol **Mulai Sekarang** -> `/aturan` | **PASS** — Berpindah rute tanpa error dan langsung memicu audio & musik latar game. | Rute dasar berfungsi di production, tetapi bug indikator audio masih muncul pada sesi pertama. |
-| Pengenalan Aturan (`/aturan` Sub-Langkah 1–3) | **PASS** — Persamaan wadah, urutan mobile `8 → 4 → 2 → 1`, dan saklar biner `ON/OFF` berfungsi. | Versi production masih menampilkan urutan badge mobile `1 → 8`. |
-| Simulasi Bertahap (`/simulasi`) angka `1–8` | **PASS** — Seluruh angka `1` (`0001`) s.d. `8` (`1000`) tepat, Zona 2 berlabel penuh, **Jeda/Lanjut** dan **Ulangi Animasi** berfungsi. | Versi production belum memiliki tombol **Jeda/Lanjut** dan masih memakai singkatan `B • K • P`. |
-| Ruang Simulasi Bebas (`/sandbox`) `0000–1111` | **PASS** — Seluruh **16 kombinasi** (`0000` = `0` sampai `1111` = `15`), sinkronisasi dua arah saklar kartu & `FormulaBoard`, serta **Reset (0000)** akurat 100%. | Sama secara logika konversi dasar; build lokal memiliki kontras label & tombol yang telah diperbaiki. |
-| Kuis Evaluasi (`/kuis`) 3 Skenario | **PASS** — Bank 10 soal teracak menjadi 5 soal berbeda antar sesi; skenario **5/5 (`LULUS MISI!`)**, **4/5 (`LULUS MISI!` + koreksi soal salah)**, dan **2/5 (`AYO COBA LAGI!`)** lolos; **Main Lagi** & **Selesai** (`/`) berfungsi. | Versi production masih menggunakan 5 soal statis dan belum menyertakan soal konsep saklar ON/OFF tambahan. |
-| Console / Network / JS Exceptions | **PASS** — `0` console error, `0` page error, `0` failed requests, `0` unhandled rejection. | Production: `0` console error saat kunjungan beranda awal. |
-
----
-
-## 5. Hasil Responsive & Accessibility Testing
-
-### A. Pengujian 6 Ukuran Viewport × 5 Rute (30 Kombinasi)
-Pengujian dijalankan pada `1920×1080`, `1366×768`, `1024×768`, `768×1024`, `390×844`, dan `360×800` untuk rute `/`, `/aturan`, `/simulasi`, `/sandbox`, dan `/kuis`:
-- **Horizontal Overflow (`scrollWidth > innerWidth`):** `false` pada seluruh 30 kombinasi.
-- **Fit 1 Layar di Beranda (`/`):** `true` pada keenam ukuran layar tanpa perlu scroll vertikal.
-- **Overlap Tombol Audio / Header / Kartu:** Sempat ditemukan tombol audio menimpa kartu **Plastik** di mobile pada audit screenshot awal (`08-mobile-390-sandbox.png` versi lama), lalu diperbaiki dengan menempatkan `<AudioControlButton inline />` ke dalam sticky header. Setelah regresi, seluruh 30 kombinasi bernilai `overlapHeader: false` dan `overlapStart: false`.
-
-### B. Pengujian Aksesibilitas, Kontras, & Mode Offline
-- **Rasio Kontras WCAG AA (≥ 4.5:1) di Build Lokal:**
-  - Tombol Primer (`#2B1400` di atas `#FF8F00`): **`7.63:1`** (PASS)
-  - Tombol Sukses (`#2B1400` di atas `#22C55E`): **`7.66:1`** (PASS)
-  - Bar `ON (1)` Kartu Wadah (`#2B1400` di atas `#FF8F00`): **`7.63:1`** (PASS)
-  - Angka `0` Nonaktif Papan Rumus (`#64748B` di atas `#F8FAFC`): **`4.55:1`** (PASS)
-- **Navigasi Keyboard (`Tab` & `Enter`) dan Mode Audio Mati:** Mengaktifkan saklar kartu di `/sandbox` memakai `Enter` saat suara dibisukan menghasilkan `1000` (`8 jambu`) tanpa hambatan.
-- **Pengujian Mode Offline Nyata (`context.setOffline(true)`):** Setelah `sw.js` aktif (`swRegistered: true`), browser diputus dari jaringan dan tetap mampu memuat ulang `/` serta membuka `/sandbox` dan `/kuis` secara luring (`offlineRoutesOk: true`, `offlineError: null`). *(Catatan: pengujian menggunakan `vite preview` + Chromium PWA cache; tetap perlu diuji pada browser PC lab sekolah setelah deploy).*
+Inventaris lengkap tersedia di [docs/ASSET_CREDITS.md](file:///d:/Download/tantangan-biner/docs/ASSET_CREDITS.md). Ringkasan hasil pencocokan:
+1. **11 Audio Aktif (`public/sounds/*.mp3`) vs Arsip Asli Pixabay (`reference-assets/audio-original/*.mp3`):**
+   - Seluruh 11 berkas audio aktif terbukti **identik 100% bit-for-bit melalui hash SHA-256** dengan berkas unduhan asli Pixabay (mencakup XtremeFreddy `145285`, soundshmyak `159283`, SoundReality `343684`, DRAGON-STUDIO `406641` & `472358`, freesound_community `6104` & `44324`, chisper `634794` & `638340`, Lesiakower `437420`, serta SoundShelfStudio `527522`).
+   - **Identifikasi File ke-12 (`dragon-studio-clean-minimal-pop-467466.mp3`, `52.224 bytes`, SHA-256 `958DB438...`):** Merupakan berkas unduhan tambahan yang **tidak dipanggil** oleh `soundManager.js`, sehingga diarsipkan di `reference-assets/audio-original/` dan tidak ikut masuk ke `dist/` ataupun precache PWA.
+   - **Lisensi:** Seluruh audio tunduk pada [Pixabay Content License](https://pixabay.com/service/license-summary/) (bebas royalti, boleh disunting/*loop*, dan dilarang mendistribusikan ulang berkas mentah secara terpisah—itulah sebabnya `reference-assets/` dikecualikan dari build dan Git).
+   - **Keterbatasan Penelusuran Pixabay:** Akses headless browser ke halaman individual Pixabay terkena proteksi Cloudflare (`HTTP 403 Just a moment...`), sehingga pada 9 aset digunakan URL pencarian resmi berbasis ID (`pixabay.com/sound-effects/search/<ID>/` dan `music/search/145285/`), sedangkan `6104` dan `44324` terverifikasi sampai URL permalink langsung.
+2. **Ilustrasi Visual & Ikon:**
+   - **Ilustrasi SVG (`Boks`, `Kantong`, `Plastik`, `Biji`)** pada `src/components/ui/ContainerCard.jsx`: *Ilustrasi SVG dikembangkan oleh Putu Agus Sumerta Yasa dengan bantuan kecerdasan buatan generatif dan diimplementasikan melalui komponen React.*
+   - **Ikon UI:** `lucide-react` v1.87.0 (lisensi `ISC`).
+   - **3 Gambar Latar PNG Beranda (`src/assets/`):** Tidak memiliki metadata EXIF/tEXt (`textChunks: []`), sehingga sumber asli dan lisensi ketiganya **masih perlu dikonfirmasi oleh pengembang**.
+3. **Tipografi & Bibliografi Materi:**
+   - **Font:** *Dela Gothic One*, *Nunito*, dan *JetBrains Mono* seluruhnya menggunakan **SIL Open Font License 1.1** (`public/fonts/OFL.txt` dan `@fontsource`).
+   - **Rujukan Materi:** Wijanto dkk. (2021), *Informatika untuk SMP Kelas VII* (Pusat Kurikulum dan Perbukuan Kemendikbudristek, ISBN `978-602-244-428-2` / `978-602-244-427-5`), serta Bell, Witten, & Fellows, *CS Unplugged: Binary Numbers* (`CC BY-NC-SA`, https://csunplugged.org/en/topics/binary-numbers/).
 
 ---
 
-## 6. Hasil Pengujian Audio
+## 4. Hasil Analisis & Validasi Kualitas Audio (Indikator B.8)
 
-Pengujian dilakukan pada konteks browser Chromium **tanpa** flag `--autoplay-policy=no-user-gesture-required` untuk menyimulasikan sesi baru siswa:
-1. **Sebelum Interaksi Pertama di Sesi Baru:** `ctxState` terbaca `"suspended"`, 11 berkas `.mp3` berhasil dimuat (`loaded11: true`), dan indikator `#audio-mute-btn` jujur menampilkan status nonaktif (`data-audio-active="false"`).
-2. **Saat Tombol "Mulai Sekarang" Ditekan:** Gestur klik langsung mengubah `ctxState` menjadi `"running"`, memicu `click-start`, menghentikan ambient beranda (`ambientStopped: true`), memutar `music-game-loop` (`gameBgmActive: true`), dan memperbarui indikator menjadi aktif (`data-audio-active="true"`).
-3. **Preferensi Mute Tersimpan:** Setelah tombol speaker diklik menjadi bisu (`localStorage`), halaman dimuat ulang dan tombol **Mulai Sekarang** ditekan kembali; status tetap `muted: true`, `gameBgmActive: false`, `ambientLoopActive: false`, `audioPlaying: false`.
-4. **Kalibrasi Buffer Web Audio:** Seluruh 11 file memiliki `trimStart` dan `trimEnd` otomatis (mis. `swish-kemas.mp3` dipangkas `468.5ms` jeda hening awal) serta `0` *unhandled promise rejection*.
+### A. Metrik Teknis 11 Berkas Audio Aktif (`public/sounds/`)
+- **Total Ukuran Aktif:** `2.131.390 bytes` (`~2,03 MB` / `2.081,4 KiB`), format seragam `44.100 Hz`, bitrate `160–256 kbps`.
+- **Kontribusi terhadap Precache PWA:** Seluruh `dist/` berjumlah `42 file` (`9.537.216 bytes` / `9,10 MB`), dan precache Workbox berjumlah `52 entries` (`9.289,01 KiB` termasuk rute/aset publik); ke-11 audio menyumbang sekitar `22,4%` dari total `dist/`.
+- **Keputusan Optimasi:** **Tidak dilakukan kompresi ulang**, karena ukuran `2,03 MB` sudah sangat ringan untuk aplikasi berbasis Web Audio API (dengan berkas musik loop `music-game-loop.mp3` berdurasi `42,36 detik` hanya `1,32 MiB`), serta kompresi ulang MP3-ke-MP3 berisiko menambah artefak *gap* pada titik *looping*.
+
+| Berkas Audio (`public/sounds/`) | Ukuran (Bytes) | Durasi Total | `trimStart` (`soundManager`) | Durasi Aktif | Peak Level |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `music-game-loop.mp3` | `1.355.520` | `42,36s` | `0,021s` | `41,193s` | `0.694` |
+| `bubble-ambient-looping.mp3` | `220.416` | `6,888s` | `0,023s` | `6,865s` | `1.000` |
+| `bubble-jarang-50persen.mp3` | `175.872` | `5,496s` | `0,041s` | `2,582s` | `1.000` |
+| `mission-win.mp3` | `96.000` | `3,000s` | `0,022s` | `2,318s` | `0.457` |
+| `click-start.mp3` | `57.600` | `2,880s` | `0,044s` | `1,395s` | `0.346` |
+| `answer-wrong.mp3` | `56.064` | `1,752s` | `0,027s` | `0,756s` | `0.955` |
+| `mission-retry.mp3` | `54.334` | `1,698s` | `0,025s` | `0,796s` | `0.224` |
+| `answer-correct.mp3` | `42.240` | `1,320s` | `0,021s` | `0,840s` | `1.000` |
+| `bubble-jarang-60persen.mp3` | `33.024` | `1,032s` | `0,042s` | `0,861s` | `1.000` |
+| `swish-kemas.mp3` | `32.640` | `1,632s` | `0,469s` | `0,648s` | `0.565` |
+| `switch-toggle.mp3` | `7.680` | `0,240s` | `0,022s` | `0,094s` | `0.889` |
+
+### B. Hasil Pengujian Teknis Audio (Build Lokal Chromium tanpa Flag Autoplay)
+1. **Sebelum Interaksi Pertama:** `AudioContext.state === "suspended"`, ke-11 audio selesai dimuat (`loaded11: true`), tombol audio jujur berstatus nonaktif (`data-audio-active="false"`).
+2. **Saat Klik Pertama ("Mulai Sekarang"):** `ctxState` berubah menjadi `"running"`, `click-start` terpicu, ambient Beranda langsung berhenti (`ambientStopped: true`), dan `music-game-loop` aktif tanpa duplikasi (`gameBgmActive: true`, `0` *unhandled rejection*).
+3. **Preferensi Mute Tersimpan:** Setelah dimatikan & reload halaman, klik "Mulai Sekarang" tetap menghormati status bisu (`muted: true`, `gameBgmActive: false`, `audioPlaying: false`).
+4. **Offline Audio Cache:** Ketika `context.setOffline(true)`, `fetch('/sounds/click-start.mp3')`, `fetch('/sounds/music-game-loop.mp3')`, dan `fetch('/sounds/answer-correct.mp3')` seluruhnya terpenuhi dari cache Service Worker.
+
+### C. Panduan Uji Dengar Manusia (Oleh Pengembang / Guru di Sekolah)
+Pengujian otomatis di atas membuktikan keandalan teknis Web Audio API, **bukan** penilaian kenyamanan telinga manusia. Lakukan cek dengar singkat (~2 menit) pada laptop, speaker proyektor kelas, dan headset:
+1. Buka Beranda di jendela incognito baru -> pastikan belum ada suara liar sebelum diklik dan ikon speaker bertanda silang.
+2. Klik **Mulai Sekarang** -> dengarkan transisi bunyi klik dan mulai mengalirnya musik game (`0.25×X`); pastikan musik terasa lembut di latar dan tidak memekakkan speaker proyektor.
+3. Di Layar 3 (`/simulasi`), amati bunyi `swish-kemas` apakah tidak berulang tumpang-tindih maupun terpotong kasar.
+4. Di Layar 4 (`/sandbox`) & Layar 5 (`/kuis`), klik cepat saklar kartu beberapa kali dan uji jawaban benar vs salah -> pastikan `switch-toggle`, `answer-correct`, dan `answer-wrong` terdengar jelas di atas musik latar tanpa distorsi (*clipping*).
+5. Tekan tombol speaker (Mute) -> pastikan seluruh musik dan SFX seketika senyap, lalu muat ulang halaman dan pastikan pilihan bisu tetap bertahan untuk kenyamanan ruang lab komputer.
 
 ---
 
-## 7. Tabel Hasil Pemeriksaan 16 Indikator Quality Control
+## 5. Validasi Pedagogis & Bukti Uji Coba Awal (Indikator D.14)
 
-| No | Indikator QC | Status | Metode Pengujian | Bukti / Temuan | Alasan Penilaian | Rekomendasi LKM |
+### A. Matriks Keselarasan Pedagogis (Desain Pembelajaran Kelas VII SMP)
+| Tujuan Pembelajaran | Materi Pendukung | Halaman / Fitur | Aktivitas Peserta Didik | Umpan Balik | Evaluasi | Bukti Kesesuaian & Simpulan |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Menjelaskan arti `0` dan `1` serta nilai tempat `8, 4, 2, 1` lewat analogi kemas jambu** | Aturan pengemasan kelipatan `×2` (`2 Biji = 1 Plastik`, `2 Plastik = 1 Kantong`, `2 Kantong = 1 Boks`) & arti saklar `ON (1)` / `OFF (0)` | `/aturan` (Sub-Langkah 1–3) | Mengamati animasi persamaan pengemasan bertahap, membandingkan 4 wadah `8-4-2-1`, dan menguji saklar interaktif `ON (1)` / `OFF (0)` | Perubahan visual kartu wadah menyala/redup, kotak `BinaryDigit`, penjelasan teks langsung, dan SFX `switch-toggle` | Soal kategori `switch-concept` (2 soal pada bank, selalu terpilih `1` soal per sesi kuis) | **Selaras** — Konsep abstrak nilai tempat basis-2 dijembatani ke benda konkret buah jambu dan saklar biner yang cocok bagi siswa SMP usia 12–13 tahun. |
+| **2. Mengonversi bilangan biner 4-bit ke desimal (indikator ≥ 4/5)** | Demonstrasi langkah demi langkah pengemasan `1–8` & hubungan 4 digit bit terhadap jumlah jambu total | `/simulasi` & `/kuis` | Mengamati proses pengemasan otomatis/manual untuk angka `1–8` (didukung tombol **Jeda / Lanjut**) serta menghitung kode biner pada soal kuis | Keterangan langkah (`Langkah 1..N`), label Zona 2 lengkap, serta `FeedbackBanner` benar/keliru lengkap dengan penjumlahan nilai tempat | **5 soal terstratifikasi** per sesi (`2` soal biner -> desimal + `2` susun kartu + `1` konsep saklar), batas lulus `≥ 4/5` | **Selaras** — Stratifikasi menjamin setiap sesi selalu menguji kemampuan konversi biner ke desimal (`2` soal + `1` konsep saklar) sekaligus menyusun kartu (`2` soal). |
+| **3. Menyusun kombinasi 4 kartu saklar biner untuk angka `0–15`** | Papan hitung dua arah (`ContainerCard` <-> `FormulaBoard`) dan penyusunan kombinasi tanpa papan hitung otomatis pada kuis | `/sandbox` & `/kuis` | Eksplorasi mandiri (berpasangan sebangku) menyalakan/mematikan 4 saklar untuk kombinasi `0000` (`0`) s.d. `1111` (`15`), lalu menyusun kartu angka target (`9, 11, 13, 14`) pada kuis | Perubahan langsung `FormulaBoard` (rumus & total desimal real-time) di `/sandbox`, serta koreksi nilai tempat di `/kuis` | Teruji `16/16` kombinasi di `/sandbox` dan `2` soal kategori `cards` di setiap sesi `/kuis` | **Selaras** — Transisi bertahap dari bantuan hitung penuh di Sandbox menuju kemandirian penuh saat kuis mendukung pencapaian target penguasaan `0–15`. |
+
+### B. Evaluasi Pengacakan Bank 10 Soal & Perbaikan Stratifikasi
+- Pengacakan bebas sebelumnya berisiko menghasilkan sesi tanpa variasi tipe soal. `QuizPage.jsx` telah diperbarui memakai **pengacakan terstratifikasi**:
+  - `2` soal acak dari kategori `cards` (`4` soal tersedia untuk angka `9, 11, 13, 14`),
+  - `2` soal acak dari kategori `binary-to-decimal` (`4` soal tersedia untuk kode `0110, 1010, 1111, 0101`),
+  - `1` soal acak dari kategori `switch-concept` (`2` soal tersedia: arti `1000` dan hitung `0011`).
+- Uji Playwright pada 3 sesi berturut-turut (`5/5`, `4/5`, dan replay `2/5`) membuktikan `quizStratifiedAll3SessionsOk: true` dan `randomizationObserved: true`.
+
+### C. Bukti Pendukung Uji Coba Pengguna Awal (Laporan Pengembang)
+- **Sumber Informasi:** Laporan langsung dari pengembang (Putu Agus Sumerta Yasa), **bukan** observasi langsung oleh Antigravity maupun pengujian Playwright.
+- **Pelaksanaan:** Pengembang melakukan uji coba informal terbimbing kepada adiknya (siswa **kelas II SD**), memperkenalkan media pembelajaran, menjelaskan konsep bilangan biner dan analogi pengemasan jambu, mendampingi penggunaan website, dan memberi kesempatan menjawab soal. Peserta mampu menjawab seluruh soal yang diberikan dengan benar.
+- **Batasan Penting (Transparansi Ilmiah):**
+  1. Uji coba melibatkan **satu peserta** kelas II SD, bukan peserta didik sasaran utama (siswa kelas VII SMP Negeri 4 Singaraja).
+  2. Bersifat **informal dan terbimbing**, tanpa pre-test, post-test, maupun pengukuran efektivitas pembelajaran secara formal.
+  3. Temuan ini hanya menjadi **bukti pendukung awal keterpahaman alur/analogi media**, dan **tidak** dijadikan klaim bahwa media telah terbukti efektif secara empiris meningkatkan hasil belajar siswa kelas VII SMP Negeri 4 Singaraja.
+
+### D. Rekomendasi Kelayakan Indikator D.14
+Berdasarkan keselarasan menyeluruh pada matriks di atas (tujuan, materi, aktivitas bertahap, simulasi, umpan balik langsung, evaluasi terstratifikasi berambang `4/5`) serta didukung laporan uji coba terbimbing awal, indikator **D.14 ("Media mendukung tujuan pembelajaran") layak dinyatakan `PASS` dari sisi kesesuaian desain pembelajaran**. Catatan untuk pengisian LKM/UAS: cantumkan secara jujur bahwa pengukuran efektivitas empiris di kelas VII SMPN 4 Singaraja belum dilaksanakan.
+
+---
+
+## 6. Hasil Pengujian Regresi Akhir (`npm run build` & `test-qc.mjs`)
+
+- **Build Produksi:** `npm run build` sukses dalam `793ms`, menghasilkan `42 file` (`9.537.216 bytes` / `9,10 MB`) dan precache PWA `52 entries` (`9.289,01 KiB`). Tidak ada berkas `reference-assets/` atau `sounds_download_name_asli/` di dalam `dist/`.
+- **Uji Fungsional (Chromium `1366×768`):**
+  - Modal Kredit (`creditsModalOk: true`): menampilkan `SIL OFL 1.1`, ISBN `978-602-244-428-2`, `Pixabay Content License`, dan keterangan SVG berbantuan AI.
+  - Simulasi angka `1–8` (`simNumbers1to8Ok: true`), tombol **Jeda / Lanjut** (`simPauseResumeOk: true`), label penuh `Boks • Kantong • Plastik` (`simZone2FullLabelOk: true`), dan **Ulangi Animasi** (`simReplayOk: true`).
+  - Sandbox semua `16` kombinasi `0000` (`0`) sampai `1111` (`15`) akurat 100% (`sandboxAll16Ok: true`).
+  - Kuis terstratifikasi skenario **5/5 (`LULUS MISI!`)**, **4/5 (`LULUS MISI!`)**, **2/5 (`AYO COBA LAGI!`)**, acak ulang **Main Lagi**, dan kembali via **Selesai** seluruhnya lulus (`quizStratifiedAll3SessionsOk: true`, `randomizationObserved: true`).
+- **Uji Responsif (`6 Viewport × 5 Rute = 30 Kombinasi`):** `1920×1080`, `1366×768`, `1024×768`, `768×1024`, `390×844`, `360×800` pada rute `/`, `/aturan`, `/simulasi`, `/sandbox`, `/kuis` seluruhnya menghasilkan `overflowX: false`, `fit1ScreenLanding: true`, `overlapHeader: false`, `overlapStart: false`.
+- **Aksesibilitas & Kontras:** Tombol primer `7.63:1`, tombol sukses `7.66:1`, bar `ON` `7.63:1`, angka `0` rumus `4.55:1`, navigasi keyboard (`Enter`) saat bisu berfungsi (`keyboardEnterWorkedWhileMuted: true`).
+- **Uji Offline PWA Penuh (`context.setOffline(true)` setelah `sw.js` aktif):**
+  - **Penting:** Kunjungan pertama ke URL aplikasi tetap memerlukan koneksi internet agar browser dapat mengunduh bundel dan mendaftarkan Service Worker (`sw.js`).
+  - Setelah terdaftar, mode offline berhasil melayani **seluruh 5 rute (`/`, `/aturan`, `/simulasi`, `/sandbox`, `/kuis`)** (`offlineAll5RoutesOk: true`) serta memverifikasi gambar, SVG, font `Dela Gothic` & `Nunito`, dan audio `.mp3` tersedia dari cache (`offlineResourcesOk: true`, `offlineError: null`).
+- **Lintas Browser:** Teruji penuh di Chromium; `firefox` dan `webkit` berstatus `tested: false` (executable tidak terinstal di mesin uji).
+- **Error Runtime Build Lokal:** `0` console errors, `0` page errors, `0` failed requests, `0` unhandled rejections.
+
+---
+
+## 7. Dokumentasi Produk Final (`docs/final-product/`)
+
+Seluruh 8 tangkapan layar bersih untuk lampiran dokumentasi UAS telah disimpan di folder `docs/final-product/`:
+
+1. [01-beranda.png](file:///d:/Download/tantangan-biner/docs/final-product/01-beranda.png) — Halaman Beranda (`1366×768`).
+2. [02-pengenalan-materi.png](file:///d:/Download/tantangan-biner/docs/final-product/02-pengenalan-materi.png) — Pengenalan Materi & 4 Wadah Nilai Tempat `8-4-2-1`.
+3. [03-simulasi-pengemasan.png](file:///d:/Download/tantangan-biner/docs/final-product/03-simulasi-pengemasan.png) — Simulasi Kemas Bertahap (Zona 1, Zona 2 label lengkap, Zona 3, dan tombol Jeda/Lanjut).
+4. [04-ruang-simulasi-bebas.png](file:///d:/Download/tantangan-biner/docs/final-product/04-ruang-simulasi-bebas.png) — Ruang Simulasi Bebas kombinasi `1011 = 11` dengan kontras tinggi.
+5. [05-tantangan-kuis.png](file:///d:/Download/tantangan-biner/docs/final-product/05-tantangan-kuis.png) — Tampilan Soal Tantangan Kuis.
+6. [06-papan-skor-akhir.png](file:///d:/Download/tantangan-biner/docs/final-product/06-papan-skor-akhir.png) — Papan Skor Akhir (`Skor: 5/5 - LULUS MISI!` + ringkasan diskusi soal 1–5).
+7. [07-kredit-dan-referensi.png](file:///d:/Download/tantangan-biner/docs/final-product/07-kredit-dan-referensi.png) — Modal Kredit, Lisensi Tipografi/SVG/Audio Pixabay, & Rujukan Materi.
+8. [08-tampilan-mobile.png](file:///d:/Download/tantangan-biner/docs/final-product/08-tampilan-mobile.png) — Tampilan responsif mobile (`390×844`).
+
+*(Catatan: tangkapan layar verifikasi teknis tambahan juga tersimpan di `docs/quality-control/`.)*
+
+---
+
+## 8. Tabel Hasil Pemeriksaan 16 Indikator QC (Penomoran Resmi LKM)
+
+| Kode | Indikator LKM | Status Akhir | Metode Pemeriksaan | Bukti Aktual | Keterbatasan Pengujian | Rekomendasi Centang LKM |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
-| **A.1** | Materi sesuai tujuan pembelajaran | **PASS** | Inspeksi konten & alur 4 layar vs tujuan pembelajaran biner 4-bit (ketuntasan ≥ 4/5). | Materi membahas wadah `8-4-2-1`, biner `1/0`, konversi desimal-biner `0–15`, dan kuis 5 soal berambang `4/5`. | Cakupan materi pada aplikasi sesuai tujuan pembelajaran informatika kelas VII (catatan: efektivitas ke siswa diuji di D.14). | Layak dicentang (dengan tinjauan RPP oleh guru). |
-| **A.2** | Informasi dan konsep akurat | **PASS** | Uji otomatis 1–8 di Simulasi, 16 kombinasi `0000–1111` di Sandbox, dan 10 soal Bank Kuis. | `simNumbers1to8Ok: true`, `sandboxAll16Ok: true`, seluruh kunci & penjelasan nilai tempat konsisten. | Seluruh perhitungan biner 4-bit dan nilai tempat `8-4-2-1` akurat 100%. | Layak dicentang. |
-| **A.3** | Bahasa komunikatif dan mudah dipahami | **PASS** | Review teks antarmuka seluruh layar & konsistensi istilah satuan. | Kalimat instruksi ringan untuk usia 12–13 tahun; singkatan `B/K/P` & ambiguitas "buah vs biji jambu" sudah diperjelas. | Istilah seragam, instruksi ringkas, dan tidak kaku. | Layak dicentang (bisa dikonfirmasi guru bahasa/mapel). |
-| **A.4** | Sumber referensi dicantumkan | **PARTIAL** | Inspeksi modal Kredit di Beranda dan isi berkas proyek (`public/fonts/OFL.txt`, kode, audio). | Font OFL (*Dela Gothic One*, *Nunito*, *JetBrains Mono*) & rujukan *Informatika SMP Kelas VII* / *CS Unplugged* tercantum. Sumber/lisensi asli pihak ketiga untuk 3 gambar latar PNG & 11 MP3 **belum diverifikasi penulis**. | Aplikasi sudah memiliki Modal Kredit, tetapi asal lisensi spesifik gambar latar & file audio harus diisi jujur oleh penulis sebelum pengumpulan akhir. | Jangan centang penuh sebelum penulis melengkapi daftar sumber/lisensi gambar latar & audio di Modal Kredit / LKM. |
-| **B.5** | Tampilan visual konsisten | **PASS** | Inspeksi visual 11 screenshot desktop & mobile serta cek 30 kombinasi viewport. | Tema Rounded Neo-Brutalism seragam, `overflowX: false`, dan tombol audio di header tidak bertumpuk. | Konsistensi visual dan tata letak terverifikasi pada tangkapan layar terbaru. | Layak dicentang. |
-| **B.6** | Gambar memiliki kualitas baik | **PASS** | Inspeksi visual screenshot Beranda, Aturan, Simulasi, Sandbox, Kuis, & `vite build`. | PNG latar tersimpan di `src/assets/`, SVG wadah bersih tanpa teks kecil meluber di dalam gambar. | Semua gambar termuat tajam dan proporsional di desktop maupun HP. | Layak dicentang. |
-| **B.7** | Teks mudah dibaca | **PASS** | Pengukuran rasio kontras CSS (`test-qc.mjs`) & pengecekan ukuran font komponen UI. | Kontras tombol `7.63:1` & `7.66:1`, bar `ON` `7.63:1`, angka `0` papan rumus `4.55:1`; teks kartu ≥ `12px`; font bundel lokal `@fontsource`. | Memenuhi standar WCAG AA (≥ 4.5:1) dan aman untuk proyektor kelas. | Layak dicentang. |
-| **B.8** | Audio jelas dan tidak mengganggu | **PARTIAL** | Uji Web Audio API Chromium (build lokal) & inspeksi production live. | Di build lokal: bug musik teratasi, volume BGM lembut (`0.25×X`), 11 SFX bebas jeda awal, mute berfungsi. **Namun**, versi production belum di-deploy ulang & kualitas suara pada speaker fisik lab belum didengar manusia. | Secara teknis lolos di lokal, tetapi masih butuh deploy ulang ke production serta uji dengar langsung di kelas. | Centang setelah deploy production dan cek dengar di speaker lab. |
-| **C.9** | Semua tombol berfungsi | **PASS** | Uji klik & keyboard Playwright di seluruh rute (`test-qc.mjs`). | Tombol Kredit, Mulai Sekarang, Navigasi, Coba Saklar, Angka `1–8`, Jeda/Lanjut, Ulangi, 16 saklar Sandbox, Reset, Cek Jawaban, Main Lagi, Selesai, dan Mute berfungsi. | Seluruh tombol interaktif memberikan respons sesuai fungsinya. | Layak dicentang (setelah deploy). |
-| **C.10** | Navigasi berjalan dengan baik | **PASS** | Uji perpindahan `/ -> /aturan -> /simulasi -> /sandbox -> /kuis -> /` serta fallback offline. | Seluruh rute terhubung bolak-balik, `ProgressBar` tahap `1/4` s.d. `4/4` akurat, `_redirects` & SW `navigateFallback` siap. | Alur navigasi maju, mundur, dan akses langsung sub-rute berjalan lancar. | Layak dicentang. |
-| **C.11** | Tidak terdapat error sistem | **PASS** | Monitoring `console.error`, `pageerror`, HTTP ≥ 400, `unhandledrejection`, & `npm run build`. | Build lokal & `test-qc.mjs`: `0` console error, `0` page error, `0` missing asset, `0` unhandled rejection. | Bebas error runtime pada build lokal yang sudah diperbaiki. | Layak dicentang (lakukan smoke check setelah deploy). |
-| **C.12** | Media kompatibel dengan perangkat sasaran | **PASS** | Uji 6 viewport (`360×800` s.d. `1920×1080`) + uji PWA offline Chromium (`setOffline(true)`). | Semua viewport lolos tanpa overflow; SW offline melayani `/`, `/sandbox`, `/kuis` (hanya diuji di Chromium, belum di Firefox/Safari/PC lab nyata). | Kompatibel lintas ukuran layar HP, tablet, laptop, dan mode offline PWA di Chromium. | Layak dicentang (disarankan cek cepat di browser lab komputer sekolah). |
-| **C.13** | Aktivitas belajar jelas | **PASS** | Walkthrough alur 4 tahap belajar berurutan dari Beranda ke Kuis. | Tahap jelas: Aturan (3 sub-langkah) -> Simulasi Bertahap (+ Jeda) -> Ruang Bebas (`8-4-2-1`) -> Kuis (5 soal acak). | Struktur aktivitas terpandu dari pengenalan, demonstrasi, eksplorasi, hingga evaluasi. | Layak dicentang. |
-| **C.14** | Media mendukung tujuan pembelajaran | **MANUAL REVIEW** | Analisis kesesuaian pedagogis vs tujuan pembelajaran siswa kelas VII SMPN 4 Singaraja. | Desain mendukung pemahaman nilai tempat biner melalui visual konkret & analogi wadah jambu, namun **uji lapangan langsung ke peserta didik belum dilakukan**. | Tidak boleh mengklaim efektivitas belajar secara empiris tanpa uji coba/penilaian guru dan siswa sasaran. | Membutuhkan tinjauan dosen/guru pamong & uji coba terbatas ke siswa. |
-| **C.15** | Interaksi memberikan umpan balik | **PASS** | Uji input Sandbox dan jawaban benar/salah di QuizPage. | Perubahan saklar langsung memperbarui kode biner & penjumlahan; Kuis menampilkan `FeedbackBanner` hijau/merah + penjelasan perhitungan. | Umpan balik visual, tekstual, dan audio (saat unmute) langsung diterima pengguna. | Layak dicentang. |
-| **C.16** | Evaluasi dapat digunakan | **PASS** | Uji 3 skenario hasil kuis (`5/5`, `4/5`, `2/5`) & acak bank 10 soal. | `5/5` dan `4/5` berstatus `LULUS MISI!`, `2/5` berstatus `AYO COBA LAGI!`, ringkasan diskusi soal 1–5 tampil, dan `Main Lagi` mengacak soal ulang. | Sistem evaluasi mandiri berjalan utuh dan siap dipakai mengukur ketuntasan `≥ 4/5`. | Layak dicentang. |
+| **A.1** | Materi sesuai tujuan pembelajaran | **PASS** | Review isi seluruh layar vs 3 tujuan pembelajaran biner 4-bit. | Materi `8-4-2-1`, biner `1/0`, konversi `0–15`, dan ambang `4/5` tercover konsisten di `/aturan`–`/kuis`. | Pengukuran efek belajar di kelas dibahas pada D.14. | **Layak dicentang** |
+| **A.2** | Informasi dan konsep akurat | **PASS** | Uji otomatis `1–8` Simulasi, `16` kombinasi Sandbox, & bank `10` soal Kuis. | `simNumbers1to8Ok: true`, `sandboxAll16Ok: true`, kunci dan penjumlahan tiap soal akurat 100%. | Tidak ada deviasi numerik ditemukan. | **Layak dicentang** |
+| **A.3** | Bahasa komunikatif dan mudah dipahami | **PASS** | Inspeksi teks UI & label satuan seluruh layar. | Kalimat sesuai SMP kelas VII; istilah `Boks • Kantong • Plastik` dan `1 biji jambu satuan` konsisten. | Penilaian gaya bahasa oleh guru mapel/bahasa disarankan saat review kelas. | **Layak dicentang** |
+| **A.4** | Sumber referensi dicantumkan | **PARTIAL** | Inspeksi Modal Kredit, `docs/ASSET_CREDITS.md`, hash SHA-256 audio, & metadata PNG. | **11 audio Pixabay (SHA-256)**, lisensi **OFL**, atribusi **SVG berbantuan AI**, `lucide-react` ISC, serta **bibliografi buku & CS Unplugged** lengkap. Namun **3 gambar latar PNG belum memiliki konfirmasi sumber/lisensi**. | 9 tautan Pixabay masih memakai URL `/search/<ID>/` (terhalang Cloudflare `403`); PNG tidak berisi metadata EXIF. | **Centang setelah pengembang mengonfirmasi sumber/lisensi 3 gambar PNG** |
+| **B.5** | Tampilan visual konsisten | **PASS** | Inspeksi visual `docs/final-product/01..08.png` + cek `30` kombinasi viewport. | Tema Rounded Neo-Brutalism seragam; kontrol audio di header tidak lagi tumpang-tindih di mobile. | Screenshot final diambil di Chromium desktop/mobile simulasi. | **Layak dicentang** |
+| **B.6** | Gambar memiliki kualitas baik | **PASS** | Inspeksi screenshot & pengecekan dimensi PNG (`1672×941`, `2172×724`) + SVG. | Gambar latar tajam, aset ada di `src/assets/`, SVG wadah bersih tanpa teks kecil meluber. | Uji tampilan langsung lewat proyektor LCD kelas belum dilakukan. | **Layak dicentang** |
+| **B.7** | Teks mudah dibaca | **PASS** | Ukur kontras CSS via script + audit font lokal `@fontsource`. | Kontras `7.63:1`, `7.66:1`, dan `4.55:1` (semua ≥ `4.5:1` WCAG AA); teks ≥ `12px`. | Keterbacaan jarak jauh di ruang kelas bergantung pada kalibrasi proyektor. | **Layak dicentang** |
+| **B.8** | Audio jelas dan tidak mengganggu | **PARTIAL** | Audit metrik 11 MP3 + uji Web Audio API & offline cache (`test-qc.mjs`). | Di **build lokal**: autoplay, BGM lembut `0.25×X`, trim jeda awal, `0` clipping/overlap, mute & offline cache **PASS**. Namun **production live masih build lama** & **uji dengar manusia belum dilakukan**. | Pengujian otomatis tidak mengukur kenyamanan dengar di speaker fisik/headset. | **Centang setelah deploy production dan uji dengar manusia di speaker/headset** |
+| **C.9** | Semua tombol berfungsi | **PASS** | Uji klik & keyboard Playwright pada seluruh rute build lokal. | Seluruh tombol (Kredit, Mulai, Navigasi, `1–8`, Jeda/Lanjut, Ulangi, 16 saklar, Reset, Cek Jawaban, Main Lagi, Selesai, Mute) berfungsi. | Berlaku pada build lokal terkini; production menunggu deploy ulang. | **Layak dicentang (setelah deploy)** |
+| **C.10** | Navigasi berjalan dengan baik | **PASS** | Uji alur `/ -> /aturan -> /simulasi -> /sandbox -> /kuis -> /` online & offline. | Navigasi maju-mundur, `ProgressBar`, `_redirects`, dan fallback offline SW berjalan lancar. | Diuji pada `vite preview`; verifikasi ulang rute langsung di Cloudflare Pages pascadeploy. | **Layak dicentang (setelah deploy)** |
+| **C.11** | Tidak terdapat error sistem | **PASS** | Monitoring console, JS error, network ≥ 400, & unhandled rejection. | Build lokal: `0` error di seluruh skenario; production beranda awal: `0` console error. | Sub-rute versi terbaru baru akan teruji live setelah deploy. | **Layak dicentang (smoke check pascadeploy)** |
+| **C.12** | Media kompatibel dengan perangkat sasaran | **PASS** | Uji `6` viewport (`360×800`–`1920×1080`) + uji **offline PWA penuh 5 rute**. | `30/30` kombinasi bebas overflow/overlap; `/`, `/aturan`, `/simulasi`, `/sandbox`, `/kuis` + font/gambar/audio jalan saat offline. | Firefox & WebKit tidak terpasang di mesin uji; PC fisik lab sekolah belum diuji langsung. | **Layak dicentang** *(disarankan cek 1× di browser lab)* |
+| **D.13** | Aktivitas belajar jelas | **PASS** | Walkthrough berurutan 4 tahap dari Beranda hingga Papan Skor. | Alur terstruktur: Aturan (3 langkah) -> Simulasi (`1–8`, Jeda/Lanjut) -> Ruang Bebas (`8-4-2-1`) -> Kuis (5 soal acak). | Observasi langsung tanpa pendampingan guru belum dilakukan. | **Layak dicentang** |
+| **D.14** | Media mendukung tujuan pembelajaran | **PASS** *(Desain)* | Matriks keselarasan 3 tujuan + uji stratifikasi kuis + laporan uji coba awal pengembang. | Ketiga tujuan belajar selaras dengan fitur & evaluasi terstratifikasi; didukung uji coba terbimbing pengembang pada 1 peserta kelas II SD (menjawab benar). | **Belum diuji secara empiris** kepada siswa kelas VII SMPN 4 Singaraja (tanpa pre/post-test). | **Layak dicentang untuk kesesuaian desain media** *(jelaskan batasan uji lapangan)* |
+| **D.15** | Interaksi memberikan umpan balik | **PASS** | Uji respon real-time Sandbox & `FeedbackBanner` Kuis. | Papan rumus & bit langsung berubah saat saklar diklik; Kuis memberi banner hijau/merah + rincian nilai tempat + SFX. | Tidak ada keterbatasan teknis berarti pada build lokal. | **Layak dicentang** |
+| **D.16** | Evaluasi dapat digunakan | **PASS** | Uji 3 skenario skor (`5/5`, `4/5`, `2/5`) & stratifikasi 3 sesi kuis acak. | Status `LULUS MISI!` (`≥ 4/5`) & `AYO COBA LAGI!` (`< 4/5`), `StarRating`, ringkasan soal 1–5, & `Main Lagi` berfungsi utuh. | Pengujian otomatis menyimulasikan input jawaban lewat skrip Playwright. | **Layak dicentang** |
 
 ---
 
-## 8. Bukti Screenshot dan Temuan Pengujian
+## 9. Daftar Kendala & Pemeriksaan Manual yang Tersisa
 
-Seluruh tangkapan layar bukti pengujian tersimpan di `docs/quality-control/`:
+### A. Informasi yang Masih Memerlukan Konfirmasi Pengembang
+1. Sumber asal (situs/alat pembuat), nama kreator/penyedia, dan lisensi resmi **3 gambar latar PNG** (`Underwater Flower Light Rays.png`, `Pineapple House on a Grassy Hill.png`, dan `Vibrant Underwater Coral Border.png`).
+2. Keputusan penyimpanan atau penghapusan 4 berkas PNG versi lama di folder `assets/` (yang sudah tidak diimpor oleh aplikasi).
+3. *(Opsional)* Jika ingin melengkapi permalink slug untuk 9 berkas audio Pixabay selain `6104` dan `44324`, silakan buka URL `/search/<ID>/` di browser Anda dan salin alamat halamannya.
 
-- [01-landing-credits-desktop.png](file:///d:/Download/tantangan-biner/docs/quality-control/01-landing-credits-desktop.png) — Beranda & Modal Kredit (`1366×768`) menampilkan rujukan materi dan lisensi font.
-- [02-rules-step2-desktop.png](file:///d:/Download/tantangan-biner/docs/quality-control/02-rules-step2-desktop.png) — Layar Aturan Sub-Langkah 2/3 (`8-4-2-1`) dengan SVG wadah bersih tanpa teks meluber.
-- [03-simulation-desktop.png](file:///d:/Download/tantangan-biner/docs/quality-control/03-simulation-desktop.png) — Layar Simulasi Bertahap dengan tombol **Jeda / Lanjut** dan label Zona 2 lengkap (`0 Boks • 0 Kantong • 1 Plastik`).
-- [04-sandbox-1011-desktop.png](file:///d:/Download/tantangan-biner/docs/quality-control/04-sandbox-1011-desktop.png) — Ruang Simulasi Bebas kombinasi `1011 = 11` dengan kontras tinggi `#2B1400` dan tombol speaker di header.
-- [05-quiz-score-5of5.png](file:///d:/Download/tantangan-biner/docs/quality-control/05-quiz-score-5of5.png) — Papan Skor Akhir `5/5 - LULUS MISI!` dari soal acak bank 10 soal.
-- [06-quiz-score-retry.png](file:///d:/Download/tantangan-biner/docs/quality-control/06-quiz-score-retry.png) — Papan Skor Akhir `2/5 - AYO COBA LAGI!` (di bawah batas ketuntasan `4/5`).
-- [07-mobile-390-landing.png](file:///d:/Download/tantangan-biner/docs/quality-control/07-mobile-390-landing.png) — Tampilan Beranda mobile `390×844` pas 1 layar.
-- [08-mobile-390-sandbox.png](file:///d:/Download/tantangan-biner/docs/quality-control/08-mobile-390-sandbox.png) — Ruang Simulasi Bebas mobile `390×844` bersih tanpa overlap kartu setelah kontrol audio dipindah ke header.
-- [09-mobile-390-kuis.png](file:///d:/Download/tantangan-biner/docs/quality-control/09-mobile-390-kuis.png) — Kuis mobile `390×844` dengan soal acak `11 biji jambu`.
-- [10-desktop-1366-landing.png](file:///d:/Download/tantangan-biner/docs/quality-control/10-desktop-1366-landing.png) — Beranda laptop `1366×768` pas 1 layar.
-- [11-production-live-desktop.png](file:///d:/Download/tantangan-biner/docs/quality-control/11-production-live-desktop.png) — Kondisi **production live** `https://belajarbiner.sumestawsome.xyz/` sebelum deploy ulang (masih menampilkan versi lama tanpa Kredit dan dengan ikon audio aktif saat `AudioContext` `suspended`).
+### B. Pemeriksaan Manual yang Perlu Dilakukan Pengembang
+1. **Uji dengar manusia** pada musik latar & SFX memakai laptop, speaker proyektor kelas, dan headset.
+2. **Tinjauan/uji coba terbatas** oleh dosen pembimbing atau guru Informatika + siswa kelas VII SMP Negeri 4 Singaraja (karena uji coba awal baru dilakukan pada 1 adik kelas II SD).
+3. **Pemasukan izin persetujuan deployment** dan pelaksanaan `git push origin main` secara manual oleh Anda.
 
 ---
 
-## 9. Daftar Kendala yang Masih Tersisa
+## 10. Kesiapan Deployment ke Cloudflare Pages (`https://belajarbiner.sumestawsome.xyz`)
 
-1. **Versi Production Live Belum Diperbarui:** Domain `https://belajarbiner.sumestawsome.xyz` masih melayani kode lama karena deployment production sengaja ditahan menunggu persetujuan Anda.
-2. **Keterbatasan Bukti Lisensi Aset Gambar Latar & Audio:** Asal sumber pihak ketiga/lisensi untuk 3 gambar latar (`Underwater Flower Light Rays.png`, `Pineapple House on a Grassy Hill.png`, `Vibrant Underwater Coral Border.png`) dan 11 berkas `.mp3` di `public/sounds/` tidak tercatat dalam repositori sehingga tidak dapat diklaim sebagai CC0/CC-BY tanpa konfirmasi pemilik aset.
-3. **Cakupan Browser & Hardware Fisik:** Pengujian otomatis dilakukan dengan Chromium headless di Windows; belum diuji langsung di Firefox, Safari/iOS, serta PC/proyektor laboratorium komputer SMP Negeri 4 Singaraja.
-4. **Playwright MCP Server:** Tidak aktif pada konfigurasi sesi, sehingga eksekusi browser dilakukan via skrip Playwright lokal (`test-qc.mjs`).
+| Pemeriksaan Kesiapan | Status | Bukti Teknis |
+| :--- | :---: | :--- |
+| Build produksi berhasil | **SIAP** | `npm run build` selesai bersih dalam `793ms`. |
+| Kelengkapan folder `dist/` | **SIAP** | `42` file (`9,10 MB`): `index.html`, `assets/`, `fonts/`, `sounds/`, `og-image.png`, `favicon.svg`, `site.webmanifest`, `robots.txt`, `sitemap.xml`, `_redirects`, `sw.js`, `workbox-9c191d2f.js`. |
+| Routing SPA sub-rute (`/aturan`, dll.) | **SIAP** | `dist/_redirects` berisi `/*    /index.html   200` + Workbox `navigateFallback: '/index.html'`. |
+| Pembaruan Service Worker aman | **SIAP** | `vite.config.js` memakai `registerType: 'autoUpdate'`, `cleanupOutdatedCaches: true`, dan `src/main.jsx` memanggil `registerSW({ immediate: true })` sehingga pengguna lama tidak terjebak cache usang setelah deploy. |
+| Kebersihan aset & keamanan | **SIAP** | `reference-assets/` dikecualikan lewat `.gitignore` dan tidak ikut ke `dist/`; tidak ada file `.env` atau kredensial di repositori. |
 
----
-
-## 10. Daftar Indikator yang Membutuhkan Pemeriksaan Manual
-
-1. **Indikator A.4 (Sumber Referensi):** Lengkapi dan verifikasi sumber serta jenis lisensi asli untuk 3 gambar latar laut dan 11 file audio `.mp3` pada modal Kredit di [src/pages/LandingPage.jsx](file:///d:/Download/tantangan-biner/src/pages/LandingPage.jsx).
-2. **Indikator B.8 (Kejelasan Audio):** Dengarkan langsung pemutaran musik latar dan SFX lewat speaker proyektor/headset lab untuk memastikan tingkat kekerasan suara sudah pas di ruang kelas, serta lakukan uji ulang setelah deploy production.
-3. **Indikator D.14 (Dukungan Tujuan Pembelajaran):** Lakukan uji coba/review pedagogis bersama dosen pengampu atau guru Informatika SMP Negeri 4 Singaraja dan peserta didik kelas VII.
-
----
-
-## 11. Kesimpulan Kesiapan Media untuk Pengumpulan UAS
-
-Pada **build lokal terkini (`dist/`)**, seluruh bug teknis utama—termasuk bug indikator/aktivasi musik latar pada sesi browser baru, path aset gambar, tombol Jeda/Lanjut simulasi, pengacakan 10 soal kuis, kontras warna WCAG AA, bundel font luring, dukungan offline PWA Service Worker, dan overlap tombol audio di mobile—telah **diperbaiki dan lolos uji regresi penuh dengan 0 error**.
-
-Media dinilai **siap secara teknis** untuk pengumpulan UAS setelah Anda:
-1. Menyetujui & melakukan deploy ulang build terbaru ke Cloudflare Pages (`https://belajarbiner.sumestawsome.xyz`), dan
-2. Mengisi catatan sumber/lisensi asli gambar latar & berkas audio (Indikator A.4) serta meminta tinjauan manual dosen/guru untuk kesesuaian pembelajaran (Indikator D.14).
-
----
-
-## 12. Checklist Akhir Pengisian LKM Tahap Produksi
-
-- [x] Materi mencakup tujuan konversi biner 4-bit (`8-4-2-1`) ke desimal dengan ketuntasan `≥ 4/5`.
-- [x] Akurasi matematis terverifikasi (`1–8` simulasi bertahap, `0000–1111` = `0–15` sandbox, 10 bank soal kuis).
-- [x] Bahasa komunikatif dan istilah `Biji` / `buah jambu` konsisten.
-- [ ] **[Manual]** Lengkapi sumber & lisensi asli 3 gambar latar PNG dan 11 file `.mp3` (font OFL & buku rujukan sudah tercantum).
-- [x] Tampilan visual konsisten di 6 ukuran layar (`360×800` s.d. `1920×1080`) tanpa overflow maupun elemen bertumpuk.
-- [x] Kualitas gambar & SVG bersih tanpa teks kecil meluber.
-- [x] Kontras warna tombol/teks memenuhi WCAG AA (`≥ 4.5:1`) dan font dibundel luring (`@fontsource`).
-- [ ] **[Manual + Deploy]** Deploy ulang production agar perbaikan bug audio aktif di `belajarbiner.sumestawsome.xyz`, lalu cek audio langsung di speaker kelas.
-- [x] Semua tombol, navigasi 4 tahap, kontrol keyboard (`Tab` + `Enter`), dan mode offline PWA teruji tanpa error di build lokal.
-- [x] Aktivitas belajar, umpan balik benar/salah, dan evaluasi acak 5 soal (`5/5`, `4/5`, `2/5`) berjalan sesuai desain.
-- [ ] **[Manual]** Tinjauan pedagogis / uji coba kepada guru atau siswa kelas VII SMP Negeri 4 Singaraja.
+**Langkah Deployment Manual (Dilakukan Pengembang Setelah Konfirmasi PNG & Menyetujui Deploy):**
+1. Pastikan seluruh perubahan lokal sudah diperiksa (`git log -1`).
+2. Jalankan perintah push dari terminal Anda sendiri: `git push origin main`.
+3. Tunggu Cloudflare Pages menyelesaikan build (`npm run build`, output directory `dist`).
+4. Buka `https://belajarbiner.sumestawsome.xyz/` dengan hard-reload, lalu lakukan cek cepat tombol **Kredit**, audio saat klik **Mulai Sekarang**, dan kuis acak.

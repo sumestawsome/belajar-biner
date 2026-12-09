@@ -38,6 +38,7 @@ const INITIAL_BITS = [0, 0, 0, 0];
 const QUIZ_QUESTION_BANK = [
   {
     id: 'bank-dec-13',
+    category: 'cards',
     type: 'decimal-to-cards',
     prompt: 'Nyalakan kartu wadah untuk mengemas 13 biji jambu!',
     targetDecimal: 13,
@@ -47,6 +48,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-dec-9',
+    category: 'cards',
     type: 'decimal-to-cards',
     prompt: 'Nyalakan kartu wadah untuk mengemas 9 biji jambu!',
     targetDecimal: 9,
@@ -56,6 +58,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-dec-11',
+    category: 'cards',
     type: 'decimal-to-cards',
     prompt: 'Nyalakan kartu wadah untuk mengemas 11 biji jambu!',
     targetDecimal: 11,
@@ -65,6 +68,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-dec-14',
+    category: 'cards',
     type: 'decimal-to-cards',
     prompt: 'Nyalakan kartu wadah untuk mengemas 14 biji jambu!',
     targetDecimal: 14,
@@ -74,6 +78,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-bin-0110',
+    category: 'binary-to-decimal',
     type: 'binary-to-decimal',
     badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 0110?',
@@ -85,6 +90,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-bin-1010',
+    category: 'binary-to-decimal',
     type: 'binary-to-decimal',
     badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 1010?',
@@ -96,6 +102,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-bin-1111',
+    category: 'binary-to-decimal',
     type: 'binary-to-decimal',
     badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 1111?',
@@ -107,6 +114,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-bin-0101',
+    category: 'binary-to-decimal',
     type: 'binary-to-decimal',
     badgeLabel: 'Hitung Kode Biner',
     prompt: 'Berapa total jambu dari susunan kartu biner 0101?',
@@ -118,6 +126,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-switch-1000',
+    category: 'switch-concept',
     type: 'binary-to-decimal',
     badgeLabel: 'Konsep Saklar ON/OFF',
     prompt: 'Kode biner 1000 berarti saklar wadah mana saja yang menyala (ON = 1)?',
@@ -129,6 +138,7 @@ const QUIZ_QUESTION_BANK = [
   },
   {
     id: 'bank-switch-0011',
+    category: 'switch-concept',
     type: 'binary-to-decimal',
     badgeLabel: 'Konsep Saklar ON/OFF',
     prompt: 'Jika hanya saklar Plastik (2) dan Biji (1) yang ON (0011), berapa total jambu?',
@@ -150,16 +160,20 @@ function shuffleArray(list) {
 }
 
 /**
- * Memilih 5 soal acak setiap sesi kuis dari bank 10 soal (campuran seimbang 2 tipe interaksi).
+ * Pengacakan terstratifikasi menjadi 5 soal tiap sesi:
+ * 2 soal susun kartu (angka >= 9), 2 soal konversi biner->desimal, dan 1 soal konsep saklar ON/OFF.
  */
 function pickSessionQuestions() {
   const cardQuestions = shuffleArray(
-    QUIZ_QUESTION_BANK.filter((q) => q.type === 'decimal-to-cards')
+    QUIZ_QUESTION_BANK.filter((q) => q.category === 'cards')
   ).slice(0, 2);
-  const choiceQuestions = shuffleArray(
-    QUIZ_QUESTION_BANK.filter((q) => q.type === 'binary-to-decimal')
-  ).slice(0, 3);
-  return shuffleArray([...cardQuestions, ...choiceQuestions]);
+  const conversionQuestions = shuffleArray(
+    QUIZ_QUESTION_BANK.filter((q) => q.category === 'binary-to-decimal')
+  ).slice(0, 2);
+  const switchQuestions = shuffleArray(
+    QUIZ_QUESTION_BANK.filter((q) => q.category === 'switch-concept')
+  ).slice(0, 1);
+  return shuffleArray([...cardQuestions, ...conversionQuestions, ...switchQuestions]);
 }
 
 function evaluateAnswer(question, selectedBits, selectedOption) {
