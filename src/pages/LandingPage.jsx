@@ -700,8 +700,10 @@ export default function LandingPage() {
                 menggunakan pustaka <strong>Lucide React</strong> (lisensi ISC).
               </p>
               <p className="text-xs text-slate-600">
-                Gambar latar PNG bertema bawah laut (3 berkas di bundel proyek) digunakan sebagai
-                latar Beranda dan sedang dalam konfirmasi sumber asli oleh pengembang.
+                Ketiga gambar latar PNG bertema bawah laut (<em>Underwater Flower Light Rays</em>,{' '}
+                <em>Pineapple House on a Grassy Hill</em>, dan{' '}
+                <em>Vibrant Underwater Coral Border</em>) dibuat dengan bantuan AI generatif untuk
+                kebutuhan visual media pembelajaran.
               </p>
             </div>
 

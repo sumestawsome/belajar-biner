@@ -7,7 +7,7 @@
   1. Menjelaskan arti angka `0` dan `1` serta nilai tempat `8`, `4`, `2`, dan `1` melalui analogi pengemasan jambu ke dalam wadah.
   2. Mengonversi bilangan biner 4-bit ke bilangan desimal dengan indikator ketuntasan minimal **4 dari 5 soal benar**.
   3. Menyusun kombinasi empat kartu saklar biner untuk membentuk angka desimal dalam rentang `0–15`.
-- **Basis Kode:** Commit dasar `a529bf7` + finalisasi lokal (`QUALITY_CONTROL_REPORT.md`, `docs/ASSET_CREDITS.md`, `QuizPage.jsx` stratifikasi soal, `LandingPage.jsx` modal kredit terperinci, `vite.config.js` `cleanupOutdatedCaches`, dan arsip `reference-assets/audio-original/`)
+- **Basis Kode:** Commit dasar `a529bf7` + finalisasi lokal (`QUALITY_CONTROL_REPORT.md`, `docs/ASSET_CREDITS.md`, `QuizPage.jsx` stratifikasi soal, `LandingPage.jsx` modal kredit terperinci dengan konfirmasi aset AI, `vite.config.js` `cleanupOutdatedCaches`, arsip `reference-assets/`, dan `.gitignore` untuk `tantangan-biner.zip`)
 - **Lingkungan Pengujian:**
   - **Build Lokal Final:** Vite `v8.4.1` + React + Tailwind CSS + `vite-plugin-pwa`, dijalankan lewat `vite preview` (`http://localhost:4181`) dengan Chromium (`playwright` v1.65.2) via `npm test` (`node test-qc.mjs`).
   - **Production Live:** `https://belajarbiner.sumestawsome.xyz/` diakses langsung melalui Chromium (`HTTP 200`, namun masih melayani build lama sebelum finalisasi di-deploy).
@@ -21,14 +21,14 @@
    - Dapat diakses (`HTTP 200`) dengan `0` console error pada beranda awal, namun **belum diperbarui** sejak sebelum perbaikan audit akhir (masih tanpa `#credits-btn`, tanpa atribut `data-audio-active`, dan tanpa perbaikan bug musik/stratifikasi kuis terbaru).
 2. **Perbaikan yang Telah Terverifikasi Utuh pada Build Lokal Final (`dist/`):**
    - Bug musik latar & sinkronisasi tombol speaker pada sesi browser baru.
-   - Path impor aset gambar latar `src/assets/*.png` (`npm run build` sukses dalam `793ms`).
+   - Path impor aset gambar latar `src/assets/*.png` (`npm run build` sukses dalam `836ms`).
    - Kontras WCAG AA tombol primer (`#2B1400` di atas `#FF8F00`), tombol hijau, bar `ON`, serta angka `0` papan rumus.
    - Keterbacaan teks minimal `12px`, penghapusan `<text>` kecil di dalam SVG `Boks` dan `Kantong`, arah urutan mobile `8 -> 1` pada `/aturan`, dan label penuh `Boks • Kantong • Plastik` pada Zona 2 `/simulasi`.
    - Font bundel lokal (`Dela Gothic One`, `@fontsource/nunito`, `@fontsource/jetbrains-mono`), tanpa tautan Google Fonts eksternal.
    - `MotionConfig reducedMotion="user"` di `src/App.jsx`, tombol **Jeda / Lanjut** di `/simulasi`, kontrol audio `inline` di header agar bebas overlap di layar HP.
-   - Modal **Kredit & Rujukan Materi** dengan inventaris lengkap 11 audio Pixabay, atribusi SVG berbantuan AI generatif, lisensi tipografi OFL, dan bibliografi buku Kemendikbudristek 2021 + *CS Unplugged*.
+   - Modal **Kredit & Rujukan Materi** dengan inventaris lengkap 11 audio Pixabay, atribusi SVG dan 3 gambar latar PNG berbantuan AI generatif sesuai konfirmasi pengembang, lisensi tipografi OFL, dan bibliografi buku Kemendikbudristek 2021 + *CS Unplugged*.
    - Bank 10 soal kuis dengan **pengacakan terstratifikasi** menjadi 5 soal setiap sesi (`2` susun kartu `>= 9`, `2` konversi biner -> desimal, `1` konsep saklar `ON/OFF`).
-   - Pemindahan arsip audio asli `public/sounds_download_name_asli/` ke `reference-assets/audio-original/` (dikecualikan dari `dist/`, precache PWA, dan Git).
+   - Pemindahan arsip audio asli (`reference-assets/audio-original/`) serta 4 berkas PNG versi lama (`reference-assets/legacy-cards/`) ke luar folder aset produksi, dan pengabaiannya bersama `tantangan-biner.zip` di `.gitignore`.
    - Dukungan offline PWA dengan `cleanupOutdatedCaches: true` & `navigateFallback: '/index.html'`.
 
 ---
@@ -45,9 +45,9 @@
 | :--- | :--- |
 | [src/utils/soundManager.js](file:///d:/Download/tantangan-biner/src/utils/soundManager.js) | Aktivasi gestur (`click`, `touchend`, `pointerdown`, `keydown`), `ctx.onstatechange`, lock anti-duplikasi BGM, `toggleMute()` aman saat `suspended`, penanganan `.catch()` tanpa *unhandled rejection*, dan kepatuhan preferensi bisu `localStorage`. |
 | [src/components/AudioControlButton.jsx](file:///d:/Download/tantangan-biner/src/components/AudioControlButton.jsx) | Sinkronisasi status ikon & atribut `data-audio-active`/`data-context-state` dengan kondisi nyata `AudioContext`; varian `inline` pada header halaman belajar. |
-| [src/pages/LandingPage.jsx](file:///d:/Download/tantangan-biner/src/pages/LandingPage.jsx) | Perbaikan impor `../assets/*.png` dan Modal **Kredit & Rujukan Materi** yang memuat 11 rincian kredit audio Pixabay (`<details>`), keterangan SVG berbantuan AI oleh Putu Agus Sumerta Yasa, konfirmasi PNG, lisensi SIL OFL 1.1, serta bibliografi lengkap. |
+| [src/pages/LandingPage.jsx](file:///d:/Download/tantangan-biner/src/pages/LandingPage.jsx) | Perbaikan impor `../assets/*.png` dan Modal **Kredit & Rujukan Materi** yang memuat 11 rincian kredit audio Pixabay (`<details>`), keterangan SVG & 3 gambar latar PNG berbantuan AI generatif, lisensi SIL OFL 1.1, serta bibliografi lengkap. |
 | [src/pages/QuizPage.jsx](file:///d:/Download/tantangan-biner/src/pages/QuizPage.jsx) | Penambahan `category` pada bank 10 soal dan pembaruan `pickSessionQuestions()` dengan **pengacakan terstratifikasi** (`2` kartu + `2` biner->desimal + `1` konsep saklar). |
-| [vite.config.js](file:///d:/Download/tantangan-biner/vite.config.js), [.gitignore](file:///d:/Download/tantangan-biner/.gitignore) | Penambahan `cleanupOutdatedCaches: true` pada Workbox PWA dan pengabaian folder `reference-assets/` di Git. |
+| [vite.config.js](file:///d:/Download/tantangan-biner/vite.config.js), [.gitignore](file:///d:/Download/tantangan-biner/.gitignore) | Penambahan `cleanupOutdatedCaches: true` pada Workbox PWA serta pengabaian `reference-assets/` (arsip audio asli & 4 PNG lama) dan `tantangan-biner.zip` di Git. |
 | [docs/ASSET_CREDITS.md](file:///d:/Download/tantangan-biner/docs/ASSET_CREDITS.md) | Inventaris menyeluruh 12 berkas audio Pixabay (SHA-256), aset visual, tipografi, bibliografi, dan daftar konfirmasi terbuka pengembang. |
 | [test-qc.mjs](file:///d:/Download/tantangan-biner/test-qc.mjs) | Regresi penuh: stratifikasi 3 sesi kuis, offline PWA seluruh 5 rute + cache aset, cek `firefox`/`webkit`, perbandingan production live, dan tangkapan layar `docs/final-product/`. |
 
@@ -64,7 +64,8 @@ Inventaris lengkap tersedia di [docs/ASSET_CREDITS.md](file:///d:/Download/tanta
 2. **Ilustrasi Visual & Ikon:**
    - **Ilustrasi SVG (`Boks`, `Kantong`, `Plastik`, `Biji`)** pada `src/components/ui/ContainerCard.jsx`: *Ilustrasi SVG dikembangkan oleh Putu Agus Sumerta Yasa dengan bantuan kecerdasan buatan generatif dan diimplementasikan melalui komponen React.*
    - **Ikon UI:** `lucide-react` v1.87.0 (lisensi `ISC`).
-   - **3 Gambar Latar PNG Beranda (`src/assets/`):** Tidak memiliki metadata EXIF/tEXt (`textChunks: []`), sehingga sumber asli dan lisensi ketiganya **masih perlu dikonfirmasi oleh pengembang**.
+   - **3 Gambar Latar PNG Beranda (`src/assets/`):** *Underwater Flower Light Rays.png*, *Pineapple House on a Grassy Hill.png*, dan *Vibrant Underwater Coral Border.png* telah **dikonfirmasi oleh pengembang dibuat dengan bantuan AI generatif** untuk kebutuhan visual media pembelajaran (platform AI spesifik dan ketentuan lisensi eksternal tidak diinformasikan sehingga tidak diklaim).
+   - **4 Berkas PNG Versi Lama (`satu box.png`, `satu kantong.png`, `satu plastik.png`, `satu jambu.png`):** Tidak digunakan di website dan telah dipindahkan dari `assets/` ke folder arsip [reference-assets/legacy-cards/](file:///d:/Download/tantangan-biner/reference-assets/legacy-cards) di luar folder aset produksi.
 3. **Tipografi & Bibliografi Materi:**
    - **Font:** *Dela Gothic One*, *Nunito*, dan *JetBrains Mono* seluruhnya menggunakan **SIL Open Font License 1.1** (`public/fonts/OFL.txt` dan `@fontsource`).
    - **Rujukan Materi:** Wijanto dkk. (2021), *Informatika untuk SMP Kelas VII* (Pusat Kurikulum dan Perbukuan Kemendikbudristek, ISBN `978-602-244-428-2` / `978-602-244-427-5`), serta Bell, Witten, & Fellows, *CS Unplugged: Binary Numbers* (`CC BY-NC-SA`, https://csunplugged.org/en/topics/binary-numbers/).
@@ -75,7 +76,7 @@ Inventaris lengkap tersedia di [docs/ASSET_CREDITS.md](file:///d:/Download/tanta
 
 ### A. Metrik Teknis 11 Berkas Audio Aktif (`public/sounds/`)
 - **Total Ukuran Aktif:** `2.131.390 bytes` (`~2,03 MB` / `2.081,4 KiB`), format seragam `44.100 Hz`, bitrate `160–256 kbps`.
-- **Kontribusi terhadap Precache PWA:** Seluruh `dist/` berjumlah `42 file` (`9.537.216 bytes` / `9,10 MB`), dan precache Workbox berjumlah `52 entries` (`9.289,01 KiB` termasuk rute/aset publik); ke-11 audio menyumbang sekitar `22,4%` dari total `dist/`.
+- **Kontribusi terhadap Precache PWA:** Seluruh `dist/` berjumlah `42 file` (`9.537.401 bytes` / `9,10 MB`), dan precache Workbox berjumlah `52 entries` (`9.289,19 KiB` termasuk rute/aset publik); ke-11 audio menyumbang sekitar `22,3%` dari total `dist/`.
 - **Keputusan Optimasi:** **Tidak dilakukan kompresi ulang**, karena ukuran `2,03 MB` sudah sangat ringan untuk aplikasi berbasis Web Audio API (dengan berkas musik loop `music-game-loop.mp3` berdurasi `42,36 detik` hanya `1,32 MiB`), serta kompresi ulang MP3-ke-MP3 berisiko menambah artefak *gap* pada titik *looping*.
 
 | Berkas Audio (`public/sounds/`) | Ukuran (Bytes) | Durasi Total | `trimStart` (`soundManager`) | Durasi Aktif | Peak Level |
@@ -139,7 +140,7 @@ Berdasarkan keselarasan menyeluruh pada matriks di atas (tujuan, materi, aktivit
 
 ## 6. Hasil Pengujian Regresi Akhir (`npm run build` & `test-qc.mjs`)
 
-- **Build Produksi:** `npm run build` sukses dalam `793ms`, menghasilkan `42 file` (`9.537.216 bytes` / `9,10 MB`) dan precache PWA `52 entries` (`9.289,01 KiB`). Tidak ada berkas `reference-assets/` atau `sounds_download_name_asli/` di dalam `dist/`.
+- **Build Produksi:** `npm run build` sukses dalam `836ms`, menghasilkan `42 file` (`9.537.401 bytes` / `9,10 MB`) dan precache PWA `52 entries` (`9.289,19 KiB`). Tidak ada berkas `reference-assets/` atau `sounds_download_name_asli/` di dalam `dist/`.
 - **Uji Fungsional (Chromium `1366×768`):**
   - Modal Kredit (`creditsModalOk: true`): menampilkan `SIL OFL 1.1`, ISBN `978-602-244-428-2`, `Pixabay Content License`, dan keterangan SVG berbantuan AI.
   - Simulasi angka `1–8` (`simNumbers1to8Ok: true`), tombol **Jeda / Lanjut** (`simPauseResumeOk: true`), label penuh `Boks • Kantong • Plastik` (`simZone2FullLabelOk: true`), dan **Ulangi Animasi** (`simReplayOk: true`).
@@ -179,7 +180,7 @@ Seluruh 8 tangkapan layar bersih untuk lampiran dokumentasi UAS telah disimpan d
 | **A.1** | Materi sesuai tujuan pembelajaran | **PASS** | Review isi seluruh layar vs 3 tujuan pembelajaran biner 4-bit. | Materi `8-4-2-1`, biner `1/0`, konversi `0–15`, dan ambang `4/5` tercover konsisten di `/aturan`–`/kuis`. | Pengukuran efek belajar di kelas dibahas pada D.14. | **Layak dicentang** |
 | **A.2** | Informasi dan konsep akurat | **PASS** | Uji otomatis `1–8` Simulasi, `16` kombinasi Sandbox, & bank `10` soal Kuis. | `simNumbers1to8Ok: true`, `sandboxAll16Ok: true`, kunci dan penjumlahan tiap soal akurat 100%. | Tidak ada deviasi numerik ditemukan. | **Layak dicentang** |
 | **A.3** | Bahasa komunikatif dan mudah dipahami | **PASS** | Inspeksi teks UI & label satuan seluruh layar. | Kalimat sesuai SMP kelas VII; istilah `Boks • Kantong • Plastik` dan `1 biji jambu satuan` konsisten. | Penilaian gaya bahasa oleh guru mapel/bahasa disarankan saat review kelas. | **Layak dicentang** |
-| **A.4** | Sumber referensi dicantumkan | **PARTIAL** | Inspeksi Modal Kredit, `docs/ASSET_CREDITS.md`, hash SHA-256 audio, & metadata PNG. | **11 audio Pixabay (SHA-256)**, lisensi **OFL**, atribusi **SVG berbantuan AI**, `lucide-react` ISC, serta **bibliografi buku & CS Unplugged** lengkap. Namun **3 gambar latar PNG belum memiliki konfirmasi sumber/lisensi**. | 9 tautan Pixabay masih memakai URL `/search/<ID>/` (terhalang Cloudflare `403`); PNG tidak berisi metadata EXIF. | **Centang setelah pengembang mengonfirmasi sumber/lisensi 3 gambar PNG** |
+| **A.4** | Sumber referensi dicantumkan | **PASS** *(dengan catatan URL Pixabay)* | Inspeksi Modal Kredit, `docs/ASSET_CREDITS.md`, hash SHA-256 audio, & konfirmasi pengembang. | **11 audio Pixabay (kreator, judul, ID, SHA-256, Pixabay Content License)**, font **SIL OFL 1.1**, `lucide-react` ISC, atribusi **SVG & 3 gambar latar PNG berbantuan AI generatif** sesuai konfirmasi pengembang, serta **bibliografi Kemendikbudristek 2021 + CS Unplugged** tercantum. | 9 dari 11 tautan Pixabay memakai URL pencarian berbasis ID (`/search/<ID>/`) karena Cloudflare `HTTP 403` memblokir verifikasi halaman permalink oleh headless browser; platform AI/lisensi PNG tidak disebut pengembang. | **Layak dicentang** *(cantumkan catatan keterbatasan verifikasi URL Pixabay HTTP 403 bila diminta di LKM)* |
 | **B.5** | Tampilan visual konsisten | **PASS** | Inspeksi visual `docs/final-product/01..08.png` + cek `30` kombinasi viewport. | Tema Rounded Neo-Brutalism seragam; kontrol audio di header tidak lagi tumpang-tindih di mobile. | Screenshot final diambil di Chromium desktop/mobile simulasi. | **Layak dicentang** |
 | **B.6** | Gambar memiliki kualitas baik | **PASS** | Inspeksi screenshot & pengecekan dimensi PNG (`1672×941`, `2172×724`) + SVG. | Gambar latar tajam, aset ada di `src/assets/`, SVG wadah bersih tanpa teks kecil meluber. | Uji tampilan langsung lewat proyektor LCD kelas belum dilakukan. | **Layak dicentang** |
 | **B.7** | Teks mudah dibaca | **PASS** | Ukur kontras CSS via script + audit font lokal `@fontsource`. | Kontras `7.63:1`, `7.66:1`, dan `4.55:1` (semua ≥ `4.5:1` WCAG AA); teks ≥ `12px`. | Keterbacaan jarak jauh di ruang kelas bergantung pada kalibrasi proyektor. | **Layak dicentang** |
@@ -197,15 +198,14 @@ Seluruh 8 tangkapan layar bersih untuk lampiran dokumentasi UAS telah disimpan d
 
 ## 9. Daftar Kendala & Pemeriksaan Manual yang Tersisa
 
-### A. Informasi yang Masih Memerlukan Konfirmasi Pengembang
-1. Sumber asal (situs/alat pembuat), nama kreator/penyedia, dan lisensi resmi **3 gambar latar PNG** (`Underwater Flower Light Rays.png`, `Pineapple House on a Grassy Hill.png`, dan `Vibrant Underwater Coral Border.png`).
-2. Keputusan penyimpanan atau penghapusan 4 berkas PNG versi lama di folder `assets/` (yang sudah tidak diimpor oleh aplikasi).
-3. *(Opsional)* Jika ingin melengkapi permalink slug untuk 9 berkas audio Pixabay selain `6104` dan `44324`, silakan buka URL `/search/<ID>/` di browser Anda dan salin alamat halamannya.
+### A. Keterbatasan Teknis yang Tersisa
+1. **Verifikasi Permalink 9 Audio Pixabay (`HTTP 403`):** Proteksi Cloudflare memblokir pemeriksaan halaman individual Pixabay melalui headless browser, sehingga 9 dari 11 tautan audio memakai URL pencarian berbasis ID (`/search/<ID>/`). *(Kreator, judul, ID aset, serta kecocokan SHA-256 terhadap unduhan asli tetap akurat dan dipertahankan; pengembang dapat membuka tautan tersebut di browser reguler bila ingin menyalin permalink slug secara manual.)*
+2. **Lingkungan Lintas Browser & Production Live:** `firefox` dan `webkit` tidak terpasang di mesin uji, dan versi `https://belajarbiner.sumestawsome.xyz/` masih menjalankan build lama sebelum Anda mengizinkan deployment.
 
 ### B. Pemeriksaan Manual yang Perlu Dilakukan Pengembang
-1. **Uji dengar manusia** pada musik latar & SFX memakai laptop, speaker proyektor kelas, dan headset.
+1. **Uji dengar manusia** pada musik latar & SFX memakai laptop, speaker proyektor kelas, dan headset (panduan pada Bagian 4.C).
 2. **Tinjauan/uji coba terbatas** oleh dosen pembimbing atau guru Informatika + siswa kelas VII SMP Negeri 4 Singaraja (karena uji coba awal baru dilakukan pada 1 adik kelas II SD).
-3. **Pemasukan izin persetujuan deployment** dan pelaksanaan `git push origin main` secara manual oleh Anda.
+3. **Pelaksanaan `git push origin main` dan pemantauan deployment** secara manual oleh Anda setelah siap memublikasikan build terbaru.
 
 ---
 
@@ -213,13 +213,13 @@ Seluruh 8 tangkapan layar bersih untuk lampiran dokumentasi UAS telah disimpan d
 
 | Pemeriksaan Kesiapan | Status | Bukti Teknis |
 | :--- | :---: | :--- |
-| Build produksi berhasil | **SIAP** | `npm run build` selesai bersih dalam `793ms`. |
+| Build produksi berhasil | **SIAP** | `npm run build` selesai bersih dalam `836ms`. |
 | Kelengkapan folder `dist/` | **SIAP** | `42` file (`9,10 MB`): `index.html`, `assets/`, `fonts/`, `sounds/`, `og-image.png`, `favicon.svg`, `site.webmanifest`, `robots.txt`, `sitemap.xml`, `_redirects`, `sw.js`, `workbox-9c191d2f.js`. |
 | Routing SPA sub-rute (`/aturan`, dll.) | **SIAP** | `dist/_redirects` berisi `/*    /index.html   200` + Workbox `navigateFallback: '/index.html'`. |
 | Pembaruan Service Worker aman | **SIAP** | `vite.config.js` memakai `registerType: 'autoUpdate'`, `cleanupOutdatedCaches: true`, dan `src/main.jsx` memanggil `registerSW({ immediate: true })` sehingga pengguna lama tidak terjebak cache usang setelah deploy. |
-| Kebersihan aset & keamanan | **SIAP** | `reference-assets/` dikecualikan lewat `.gitignore` dan tidak ikut ke `dist/`; tidak ada file `.env` atau kredensial di repositori. |
+| Kebersihan aset & keamanan | **SIAP** | `reference-assets/` (audio mentah Pixabay & 4 PNG versi lama) serta `tantangan-biner.zip` dikecualikan lewat `.gitignore` dan tidak ikut ke `dist/`; tidak ada file `.env` atau kredensial di repositori. |
 
-**Langkah Deployment Manual (Dilakukan Pengembang Setelah Konfirmasi PNG & Menyetujui Deploy):**
+**Langkah Deployment Manual (Dilakukan Pengembang Saat Siap Publikasi):**
 1. Pastikan seluruh perubahan lokal sudah diperiksa (`git log -1`).
 2. Jalankan perintah push dari terminal Anda sendiri: `git push origin main`.
 3. Tunggu Cloudflare Pages menyelesaikan build (`npm run build`, output directory `dist`).

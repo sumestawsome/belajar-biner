@@ -22,5 +22,8 @@ Thumbs.db
 # Temporary test screenshots
 hasil-tes/
 
-# Raw downloaded audio archives (excluded per Pixabay standalone redistribution rules)
+# Raw downloaded audio archives (excluded per Pixabay standalone redistribution rules) & legacy PNG archive
 reference-assets/
+
+# Distribution archive package
+tantangan-biner.zip
